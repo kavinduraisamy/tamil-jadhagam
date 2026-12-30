@@ -54,18 +54,13 @@ body {
   gap: 12px;
 }
 
-.brand-emblem {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-tamil);
-  font-size: 18px;
-  font-weight: 700;
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(100, 21, 14, 0.22);
   flex-shrink: 0;
+  display: block;
 }
 
 .brand h1 {
@@ -607,6 +602,15 @@ details.advanced-box .adv-body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.sheet-top-brand {
+  position: absolute;
+  top: 4mm;
+  left: 6mm;
+  font-size: 8.8pt;
+  font-weight: 700;
+  color: #333;
 }
 
 .sheet-top-date {

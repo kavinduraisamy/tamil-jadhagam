@@ -151,11 +151,9 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
             + '</table>'
         )
 
-    footer_note_html = ""
-    if m.get("footer_note"):
-        lines = [line.strip() for line in m["footer_note"].splitlines() if line.strip()]
-        joined = "<br/>".join(_esc(l) for l in lines)
-        footer_note_html = f'<div class="custom-footer">{joined}</div>'
+    footer_text = (m.get("footer_note") or "").strip() or "சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
+    footer_lines = [line.strip() for line in footer_text.splitlines() if line.strip()]
+    footer_note_html = f'<div class="custom-footer">{"<br/>".join(_esc(l) for l in footer_lines)}</div>'
 
     rasi_chart_html = _render_south_indian_chart(rasi_boxes, charts["lagna_rasi_idx"], "ராசி")
     nav_chart_html = _render_south_indian_chart(nav_boxes, charts["lagna_navamsa_idx"], "நவாம்சம்")
@@ -532,11 +530,20 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     line-height: 1.34;
     color: #222;
   }}
+  .top-brand {{
+    position: absolute;
+    top: 4mm;
+    left: 6mm;
+    font-size: 8.8pt;
+    font-weight: 700;
+    color: #333;
+  }}
 </style>
 </head>
 <body>
   <div class="sheet-outer-border">
   <div class="{sheet_cls}">
+    <div class="top-brand">சுபஜாதகம்</div>
     <div class="top-date">{_esc(m["generated_date"])}</div>
 
     <div class="sloka-block">

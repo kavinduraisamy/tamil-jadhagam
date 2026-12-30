@@ -268,18 +268,15 @@
   function renderFooterDom(footerText) {
     const footOut = document.getElementById('out-footer-note');
     if (!footOut) return false;
-    if (footerText) {
-      footOut.innerHTML = footerText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map(escapeHtml)
-        .join('<br/>');
-      footOut.style.display = 'block';
-      return true;
-    }
-    footOut.style.display = 'none';
-    return false;
+    const effective = (footerText || '').trim() || 'சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
+    footOut.innerHTML = effective
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map(escapeHtml)
+      .join('<br/>');
+    footOut.style.display = 'block';
+    return true;
   }
 
   // Instant 0ms live preview update for pure text/display fields (zero extra API calls)

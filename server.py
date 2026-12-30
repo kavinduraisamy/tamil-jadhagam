@@ -43,7 +43,7 @@ def reload_security_config() -> SecurityConfig:
     return CONFIG
 
 
-app = FastAPI(title="தமிழ் ஒரு பக்க ஜாதகம் (Thirukanitha Jadhagam)")
+app = FastAPI(title="சுபஜாதகம் — Thirukanitha Tamil Jadhagam")
 
 
 @app.middleware("http")
