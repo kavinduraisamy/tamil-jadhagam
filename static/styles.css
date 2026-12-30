@@ -877,19 +877,12 @@ details.advanced-box .adv-body {
   width: 76%;
 }
 
-.sheet-subham {
-  text-align: center;
-  font-size: 9.8pt;
-  font-weight: 700;
-  margin-top: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid #111;
-}
-
 .sheet-footer {
   text-align: center;
   font-size: 8.5pt;
-  margin-top: 4px;
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid #111;
   line-height: 1.36;
   color: #222;
 }

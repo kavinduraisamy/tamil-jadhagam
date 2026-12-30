@@ -808,7 +808,6 @@
     const m = data.meta;
     const p = data.panchangam;
     const lines = [
-      'ஓம் நமச்சிவாய',
       '*சுபஜாதகம் (தமிழ் ஒரு பக்க ஜாதகம்)*',
       m.name ? `பெயர்: ${m.name}${m.gender_ta ? ` (${m.gender_ta})` : ''}` : '',
       `பிறந்த தேதி: ${p.birth_date}`,

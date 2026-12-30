@@ -515,18 +515,12 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
   .add-val {{
     width: 76%;
   }}
-  .subham {{
-    text-align: center;
-    font-size: 9.8pt;
-    font-weight: 700;
-    margin-top: 5px;
-    padding-bottom: 3px;
-    border-bottom: 1px solid #111;
-  }}
   .custom-footer {{
     text-align: center;
     font-size: 8.4pt;
-    margin-top: 3px;
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px solid #111;
     line-height: 1.34;
     color: #222;
   }}
@@ -553,7 +547,6 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
 
     <div class="sloka-block">
       <div class="sheet-title">சுபஜாதகம்</div>
-      <div class="sloka-om">ஓம் நமச்சிவாய</div>
       <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
       <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
     </div>
@@ -645,7 +638,6 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     {matchmaking_html}
     {additional_html}
 
-    <div class="subham">சுபம்</div>
     {footer_note_html}
   </div>
   </div>
