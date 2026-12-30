@@ -151,7 +151,7 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
             + '</table>'
         )
 
-    footer_text = (m.get("footer_note") or "").strip() or "சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
+    footer_text = (m.get("footer_note") or "").strip() or "நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
     footer_lines = [line.strip() for line in footer_text.splitlines() if line.strip()]
     footer_note_html = f'<div class="custom-footer">{"<br/>".join(_esc(l) for l in footer_lines)}</div>'
 
@@ -171,7 +171,7 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
 <html lang="ta">
 <head>
 <meta charset="UTF-8" />
-<title>சுபஜாதகம் - {_esc(m.get("name") or p["birth_date"])}</title>
+<title>நல்ஜாதகம் - {_esc(m.get("name") or p["birth_date"])}</title>
 <style>
   @page {{
     size: A4 portrait;
@@ -546,7 +546,7 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     <div class="top-date">{_esc(m["generated_date"])}</div>
 
     <div class="sloka-block">
-      <div class="sheet-title">சுபஜாதகம்</div>
+      <div class="sheet-title">நல்ஜாதகம்</div>
       <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
       <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
     </div>

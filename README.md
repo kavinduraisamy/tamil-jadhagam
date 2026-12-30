@@ -1,4 +1,4 @@
-# சுபஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)
+# நல்ஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)
 
 An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jadhagam web application using **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in **NASA JPL DE441** ephemeris (`1201–2399 CE`), producing an authentic double-bordered single-page A4 printable horoscope matching traditional South Indian Tamil Jadhagam conventions.
 

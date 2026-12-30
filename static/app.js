@@ -268,7 +268,7 @@
   function renderFooterDom(footerText) {
     const footOut = document.getElementById('out-footer-note');
     if (!footOut) return false;
-    const effective = (footerText || '').trim() || 'சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
+    const effective = (footerText || '').trim() || 'நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
     footOut.innerHTML = effective
       .split('\n')
       .map((l) => l.trim())
@@ -761,7 +761,7 @@
     });
     const addrItem = DETAIL_INPUTS.find((i) => i.key === 'address');
     if (addrItem && addrItem.el) addrItem.el.value = 'அண்ணா நகர், சென்னை';
-    footerNoteInputEl.value = 'சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
+    footerNoteInputEl.value = 'நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
     setDatePartsFromIso(refDayEl, refMonthEl, refYearEl, refDateInputEl, todayIso);
     ayanamsaSelectEl.value = 'lahiri';
     nodeSelectEl.value = 'mean';
@@ -790,7 +790,7 @@
       throw new Error(err.detail || 'PDF export failed');
     }
     const blob = await resp.blob();
-    return { blob, filename: `subajadhagam_${payload.birth_date}.pdf` };
+    return { blob, filename: `naljadhagam_${payload.birth_date}.pdf` };
   }
 
   function triggerBlobDownload(blob, filename) {
@@ -808,7 +808,7 @@
     const m = data.meta;
     const p = data.panchangam;
     const lines = [
-      '*சுபஜாதகம் (தமிழ் ஒரு பக்க ஜாதகம்)*',
+      '*நல்ஜாதகம் (தமிழ் ஒரு பக்க ஜாதகம்)*',
       m.name ? `பெயர்: ${m.name}${m.gender_ta ? ` (${m.gender_ta})` : ''}` : '',
       `பிறந்த தேதி: ${p.birth_date}`,
       `தமிழ் தேதி: ${p.tamil_date}`,
@@ -854,7 +854,7 @@
       if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
         await navigator.share({
           files: [pdfFile],
-          title: 'சுபஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம்',
+          title: 'நல்ஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம்',
           text: summary,
         });
         setStatus('Shared Jadhagam A4 PDF.', 'info');

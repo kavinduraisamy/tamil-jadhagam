@@ -358,7 +358,7 @@ def test_matchmaking_and_bottom_details_pdf():
         gender="male",
         father_name="இளங்கோவன்",
         mother_name="மலர்விழி",
-        footer_note="சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்",
+        footer_note="நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்",
         additional_details={
             "address": "ஆர்.எஸ். புரம், கோயம்புத்தூர்",
             "occupation": "பொறியாளர், சென்னை",
