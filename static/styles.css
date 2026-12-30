@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap');
 
 :root {
+  color-scheme: light only;
+  supported-color-schemes: light;
   --bg-canvas: #f3efe6;
   --bg-surface: #ffffff;
   --bg-subtle: #faf8f4;
@@ -25,6 +27,12 @@
   padding: 0;
 }
 
+html {
+  color-scheme: light only;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
 body {
   font-family: var(--font-ui);
   background: var(--bg-canvas);
@@ -32,6 +40,10 @@ body {
   min-height: 100vh;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+
+input, select, textarea, button {
+  color-scheme: light;
 }
 
 /* ---------- Top Header Bar ---------- */
@@ -1269,3 +1281,29 @@ details.advanced-box .adv-body {
   padding-bottom: 2px;
   font-size: 9pt;
 }
+
+/* ---------- Gesture-Safe Share Modal ---------- */
+.share-modal-card {
+  max-width: 420px;
+}
+
+.share-modal-body {
+  padding: 18px 20px 20px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.share-modal-desc {
+  font-family: var(--font-tamil);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  margin-bottom: 16px;
+}
+
+.share-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+

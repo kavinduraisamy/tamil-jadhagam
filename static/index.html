@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light" />
+  <meta name="theme-color" content="#ffffff" />
   <title>{{APP_NAME}} — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)</title>
   <meta name="description" content="{{APP_NAME}} — {{APP_SUBTITLE}}. High-accuracy Thirukanitha Tamil Single-Page Jadhagam generator with Rasi, Navamsam, Graha Spudam, Bhava Chalit, Vimsottari Dasa, and Thirumana Porutham." />
   <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
 </head>
 <body
   data-app-name="{{APP_NAME}}"
@@ -437,6 +440,32 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <!-- Gesture-Safe Mobile WhatsApp / PDF Share Modal -->
+  <div id="share-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card share-modal-card">
+      <div class="modal-header">
+        <h3 id="share-modal-title">A4 ஜாதகம் PDF தயார் · Ready to Share</h3>
+        <button type="button" id="btn-close-share" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <div class="share-modal-body">
+        <p id="share-modal-desc" class="share-modal-desc">
+          உங்கள் ஒரு பக்க A4 ஜாதகம் PDF தயாராக உள்ளது. கீழே உள்ள பொத்தானை அழுத்தி WhatsApp-ல் பகிரவும்.
+        </p>
+        <div class="share-modal-actions">
+          <button type="button" id="btn-share-pdf-now" class="btn btn-whatsapp btn-full">
+            Share A4 PDF via WhatsApp
+          </button>
+          <button type="button" id="btn-share-wa-text" class="btn btn-secondary btn-full">
+            Send Text Summary on WhatsApp
+          </button>
+          <button type="button" id="btn-share-download-pdf" class="btn btn-ghost btn-full">
+            Download A4 PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>
