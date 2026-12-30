@@ -889,11 +889,21 @@
     }
     if (shareModal) {
       shareModal.classList.add('open');
+      syncBodyModalLock();
     }
+  }
+
+  function syncBodyModalLock() {
+    const anyOpen = Boolean(
+      (dasaModal && dasaModal.classList.contains('open')) ||
+      (shareModal && shareModal.classList.contains('open'))
+    );
+    document.body.classList.toggle('modal-open', anyOpen);
   }
 
   function closeShareModal() {
     if (shareModal) shareModal.classList.remove('open');
+    syncBodyModalLock();
   }
 
   function isUserGestureTimeoutError(err) {
@@ -1052,16 +1062,21 @@
   if (btnWhatsappMobile) btnWhatsappMobile.addEventListener('click', handleWhatsAppPdfShare);
 
   function openDasaModal() {
-    if (lastData) dasaModal.classList.add('open');
+    if (!lastData) return;
+    dasaModal.classList.add('open');
+    syncBodyModalLock();
+    if (dasaModalBody) dasaModalBody.scrollTop = 0;
+  }
+  function closeDasaModal() {
+    dasaModal.classList.remove('open');
+    syncBodyModalLock();
   }
   if (btnDasaModal) btnDasaModal.addEventListener('click', openDasaModal);
   if (btnDasaMobile) btnDasaMobile.addEventListener('click', openDasaModal);
 
-  btnCloseDasa.addEventListener('click', () => {
-    dasaModal.classList.remove('open');
-  });
+  btnCloseDasa.addEventListener('click', closeDasaModal);
   dasaModal.addEventListener('click', (e) => {
-    if (e.target === dasaModal) dasaModal.classList.remove('open');
+    if (e.target === dasaModal) closeDasaModal();
   });
 
   // Initial load with default synthetic demo so page renders immediately
