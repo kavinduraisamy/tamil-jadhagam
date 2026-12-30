@@ -1,0 +1,34 @@
+services:
+  tamil-jadhagam:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tamil-jadhagam:latest
+    container_name: tamil-jadhagam
+    ports:
+      - "${HOST_PORT:-8000}:8080"
+    environment:
+      PORT: "8080"
+      RATE_LIMIT_ENABLED: "${RATE_LIMIT_ENABLED:-true}"
+      TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-false}"
+      RATE_LIMIT_JADHAGAM_PER_MIN: "${RATE_LIMIT_JADHAGAM_PER_MIN:-30}"
+      RATE_LIMIT_PDF_PER_MIN: "${RATE_LIMIT_PDF_PER_MIN:-5}"
+      RATE_LIMIT_PDF_PER_HOUR: "${RATE_LIMIT_PDF_PER_HOUR:-30}"
+      RATE_LIMIT_PLACES_PER_MIN: "${RATE_LIMIT_PLACES_PER_MIN:-40}"
+      PDF_MAX_CONCURRENT: "${PDF_MAX_CONCURRENT:-2}"
+      PDF_QUEUE_TIMEOUT_SEC: "${PDF_QUEUE_TIMEOUT_SEC:-10.0}"
+      MAX_BODY_BYTES: "${MAX_BODY_BYTES:-8192}"
+      NOMINATIM_ENABLED: "${NOMINATIM_ENABLED:-true}"
+      NOMINATIM_MIN_INTERVAL_SEC: "${NOMINATIM_MIN_INTERVAL_SEC:-1.1}"
+      TURNSTILE_SITE_KEY: "${TURNSTILE_SITE_KEY:-}"
+      TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:-}"
+      SOURCE_REPO_URL: "${SOURCE_REPO_URL:-https://github.com/kavinduraisamy/tamil-jadhagam}"
+      REPO_ISSUES_URL: "${REPO_ISSUES_URL:-https://github.com/kavinduraisamy/tamil-jadhagam/issues}"
+    shm_size: "256mb"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
