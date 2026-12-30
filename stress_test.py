@@ -1,6 +1,6 @@
 """
 Comprehensive Stress, Concurrency, Accuracy-Invariant, Layout & Security Test Suite
-for நல்ஜாதகம் (Single-Page Tamil Jadhagam).
+for Single-Page Tamil Jadhagam (EasyJathagam).
 
 100% synthetic inputs — zero personal data.
 Run with:
@@ -213,7 +213,7 @@ def stress_3_pdf_concurrency_and_extreme_layouts() -> None:
             tz_name="Asia/Kolkata", ayanamsa_key="lahiri", include_mandi=True,
             name="தமிழ்ச்செல்வன் பி.இ., எம்.டெக்.", gender="male",
             father_name="இளங்கோவன்", mother_name="மலர்விழி",
-            footer_note="நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதக நிலையம் · கோயம்புத்தூர்",
+            footer_note="EasyJathagam · திருக்கணித கம்ப்யூட்டர் ஜாதக நிலையம் · கோயம்புத்தூர்",
             additional_details={
                 "address": "எண் 42, மேற்கு மாசி வீதி, ஆர்.எஸ். புரம், கோயம்புத்தூர் - 641002",
                 "occupation": "மூத்த மென்பொருள் பொறியாளர், தகவல் தொழில்நுட்ப நிறுவனம், சென்னை",
@@ -232,7 +232,7 @@ def stress_3_pdf_concurrency_and_extreme_layouts() -> None:
             tz_name="Asia/Kolkata", ayanamsa_key="lahiri", include_mandi=True,
             name="காவ்யா", gender="female",
             father_name="செந்தில்குமார்", mother_name="அமுதா",
-            footer_note="நல்ஜாதகம் · திருக்கணித ஜாதகம்",
+            footer_note="EasyJathagam · திருக்கணித ஜாதகம்",
             additional_details={
                 "address": "அண்ணா நகர், சென்னை",
                 "occupation": "மருத்துவர், சென்னை",
@@ -428,7 +428,7 @@ def stress_5_matchmaking_full_matrix() -> None:
 
 
 if __name__ == "__main__":
-    print("=== நல்ஜாதகம் Stress Test Suite (Swiss Ephemeris 3 / NASA JPL DE441) ===")
+    print("=== EasyJathagam Stress Test Suite (Swiss Ephemeris 3 / NASA JPL DE441) ===")
     t_start = time.perf_counter()
     stress_1_fuzz_astronomical_invariants(600)
     stress_2_thread_safety_ayanamsa_isolation(workers=16, calls=240)

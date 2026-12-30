@@ -358,7 +358,7 @@ def test_matchmaking_and_bottom_details_pdf():
         gender="male",
         father_name="இளங்கோவன்",
         mother_name="மலர்விழி",
-        footer_note="நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்",
+        footer_note="EasyJathagam · திருக்கணித கம்ப்யூட்டர் ஜாதகம்",
         additional_details={
             "address": "ஆர்.எஸ். புரம், கோயம்புத்தூர்",
             "occupation": "பொறியாளர், சென்னை",
@@ -378,6 +378,87 @@ def test_matchmaking_and_bottom_details_pdf():
     print(f"[PASS] Matchmaking (216 combos) + 8 bottom details 1-page A4 PDF ({len(pdf_bytes)} bytes)")
 
 
+def test_configurable_branding():
+    """Verify fork-friendly env-var branding across /api/config, GET /, PDF HTML, and XSS escaping."""
+    import os
+    from pdf_renderer import render_jadhagam_print_html
+    from server import api_config, index, reload_security_config
+
+    brand_keys = (
+        "APP_NAME",
+        "APP_SUBTITLE",
+        "PDF_TITLE",
+        "SITE_DOMAIN",
+        "PDF_DEFAULT_FOOTER",
+        "PDF_FILENAME_PREFIX",
+    )
+    old_env = {k: os.environ.get(k) for k in brand_keys}
+    try:
+        # 1. Domain-based auto footer + custom prefix
+        os.environ["APP_NAME"] = "EasyJathagam"
+        os.environ["APP_SUBTITLE"] = "Free Single-Page Tamil Jadhagam"
+        os.environ["PDF_TITLE"] = "ஈஸி ஜாதகம்"
+        os.environ["SITE_DOMAIN"] = "easyjathagam.in"
+        os.environ["PDF_DEFAULT_FOOTER"] = ""
+        os.environ["PDF_FILENAME_PREFIX"] = "EasyJathagam!! 2026"
+        cfg = reload_security_config()
+        assert cfg.effective_pdf_footer == "easyjathagam.in · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
+        assert cfg.pdf_filename_prefix == "easyjathagam_2026"
+
+        pub = api_config()
+        assert pub["app_name"] == "EasyJathagam"
+        assert pub["pdf_title"] == "ஈஸி ஜாதகம்"
+        assert pub["site_domain"] == "easyjathagam.in"
+        assert pub["pdf_default_footer"] == "easyjathagam.in · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
+        assert pub["pdf_filename_prefix"] == "easyjathagam_2026"
+
+        html_body = index().body.decode("utf-8")
+        assert "{{" not in html_body, "Unreplaced template placeholder found in index HTML!"
+        assert "<title>EasyJathagam —" in html_body
+        assert 'id="out-sheet-title">ஈஸி ஜாதகம்</div>' in html_body
+        assert 'data-site-domain="easyjathagam.in"' in html_body
+        assert 'data-pdf-filename-prefix="easyjathagam_2026"' in html_body
+
+        # 2. Explicit PDF_DEFAULT_FOOTER + XSS escaping in env vars
+        os.environ["APP_NAME"] = 'Fork<script>alert(1)</script>"Brand'
+        os.environ["PDF_TITLE"] = "<b>My Astro Center</b>"
+        os.environ["PDF_DEFAULT_FOOTER"] = "myastro.in · <img src=x onerror=alert(1)>"
+        reload_security_config()
+
+        xss_index = index().body.decode("utf-8")
+        assert "<script>alert(1)</script>" not in xss_index
+        assert "Fork&lt;script&gt;alert(1)&lt;/script&gt;&quot;Brand" in xss_index
+        assert "&lt;b&gt;My Astro Center&lt;/b&gt;" in xss_index
+
+        sample_data = compute_jadhagam(
+            birth_date_str="2000-01-15",
+            birth_time_str="09:30:00",
+            lat=13.0827,
+            lon=80.2707,
+            place_name="Chennai",
+            tz_name="Asia/Kolkata",
+        )
+        pdf_html = render_jadhagam_print_html(
+            sample_data,
+            pdf_title="<b>My Astro Center</b>",
+            default_footer="myastro.in · <img src=x onerror=alert(1)>",
+            app_name='Fork<script>alert(1)</script>',
+        )
+        assert "<script>alert(1)</script>" not in pdf_html
+        assert "<img src=x" not in pdf_html
+        assert '<div class="sheet-title">&lt;b&gt;My Astro Center&lt;/b&gt;</div>' in pdf_html
+        assert "myastro.in · &lt;img src=x onerror=alert(1)&gt;" in pdf_html
+    finally:
+        for k, v in old_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        reload_security_config()
+
+    print("[PASS] Configurable branding (env overrides, auto-footer, prefix sanitization, XSS escaping)")
+
+
 if __name__ == "__main__":
     test_lahiri_chennai_synthetic()
     test_sabhari_madurai_synthetic()
@@ -387,4 +468,5 @@ if __name__ == "__main__":
     test_corner_cases()
     test_security_and_rate_limits()
     test_matchmaking_and_bottom_details_pdf()
+    test_configurable_branding()
     print("\nALL TESTS PASSED SUCCESSFULLY!")

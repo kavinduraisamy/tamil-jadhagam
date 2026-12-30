@@ -9,6 +9,12 @@ services:
       - "${HOST_PORT:-8000}:8080"
     environment:
       PORT: "8080"
+      APP_NAME: "${APP_NAME:-EasyJathagam}"
+      APP_SUBTITLE: "${APP_SUBTITLE:-தமிழ் ஒரு பக்க ஜாதகம் · திருக்கணிதம் · Swiss Ephemeris 3 (DE441)}"
+      PDF_TITLE: "${PDF_TITLE:-திருக்கணித ஜாதகம்}"
+      SITE_DOMAIN: "${SITE_DOMAIN:-}"
+      PDF_DEFAULT_FOOTER: "${PDF_DEFAULT_FOOTER:-}"
+      PDF_FILENAME_PREFIX: "${PDF_FILENAME_PREFIX:-jadhagam}"
       RATE_LIMIT_ENABLED: "${RATE_LIMIT_ENABLED:-true}"
       TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-false}"
       RATE_LIMIT_JADHAGAM_PER_MIN: "${RATE_LIMIT_JADHAGAM_PER_MIN:-30}"

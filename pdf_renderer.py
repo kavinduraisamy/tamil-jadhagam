@@ -70,7 +70,13 @@ def _render_south_indian_chart(
     """
 
 
-def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
+def render_jadhagam_print_html(
+    data: Dict[str, Any],
+    *,
+    pdf_title: str = "திருக்கணித ஜாதகம்",
+    default_footer: str = "",
+    app_name: str = "EasyJathagam",
+) -> str:
     """Renders a complete standalone A4 single-page HTML document for PDF export."""
     m = data["meta"]
     p = data["panchangam"]
@@ -151,7 +157,11 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
             + '</table>'
         )
 
-    footer_text = (m.get("footer_note") or "").strip() or "நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
+    resolved_app_name = (app_name or "").strip() or "EasyJathagam"
+    resolved_pdf_title = (pdf_title or "").strip() or "திருக்கணித ஜாதகம்"
+    resolved_default_footer = (default_footer or "").strip() or f"{resolved_app_name} · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
+
+    footer_text = (m.get("footer_note") or "").strip() or resolved_default_footer
     footer_lines = [line.strip() for line in footer_text.splitlines() if line.strip()]
     footer_note_html = f'<div class="custom-footer">{"<br/>".join(_esc(l) for l in footer_lines)}</div>'
 
@@ -171,7 +181,7 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
 <html lang="ta">
 <head>
 <meta charset="UTF-8" />
-<title>நல்ஜாதகம் - {_esc(m.get("name") or p["birth_date"])}</title>
+<title>{_esc(resolved_app_name)} - {_esc(m.get("name") or p["birth_date"])}</title>
 <style>
   @page {{
     size: A4 portrait;
@@ -546,7 +556,7 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     <div class="top-date">{_esc(m["generated_date"])}</div>
 
     <div class="sloka-block">
-      <div class="sheet-title">நல்ஜாதகம்</div>
+      <div class="sheet-title">{_esc(resolved_pdf_title)}</div>
       <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
       <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
     </div>
@@ -655,10 +665,21 @@ def _find_chrome_binary() -> str:
     raise RuntimeError("No Chromium/Google Chrome binary found for PDF export.")
 
 
-def generate_pdf_bytes(data: Dict[str, Any]) -> bytes:
+def generate_pdf_bytes(
+    data: Dict[str, Any],
+    *,
+    pdf_title: str = "திருக்கணித ஜாதகம்",
+    default_footer: str = "",
+    app_name: str = "EasyJathagam",
+) -> bytes:
     """Renders the single-page Jadhagam HTML to PDF via headless Chrome/Chromium."""
     chrome_bin = _find_chrome_binary()
-    html_str = render_jadhagam_print_html(data)
+    html_str = render_jadhagam_print_html(
+        data,
+        pdf_title=pdf_title,
+        default_footer=default_footer,
+        app_name=app_name,
+    )
     with tempfile.TemporaryDirectory() as tmpdir:
         html_path = os.path.join(tmpdir, "jadhagam.html")
         pdf_path = os.path.join(tmpdir, "jadhagam.pdf")

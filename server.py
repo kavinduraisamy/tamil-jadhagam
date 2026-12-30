@@ -6,13 +6,14 @@ size caps, security headers, and optional Cloudflare Turnstile verification.
 
 from __future__ import annotations
 
+import html
 import os
 import re
 import threading
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -40,10 +41,11 @@ def reload_security_config() -> SecurityConfig:
     CONFIG = SecurityConfig.from_env()
     RATE_LIMITER = SlidingWindowRateLimiter(max_entries=CONFIG.max_tracked_ips)
     PDF_SEMAPHORE = threading.BoundedSemaphore(CONFIG.pdf_max_concurrent)
+    app.title = f"{CONFIG.app_name} — Thirukanitha Tamil Jadhagam"
     return CONFIG
 
 
-app = FastAPI(title="நல்ஜாதகம் — Thirukanitha Tamil Jadhagam")
+app = FastAPI(title=f"{CONFIG.app_name} — Thirukanitha Tamil Jadhagam")
 
 
 @app.middleware("http")
@@ -240,14 +242,21 @@ def api_pdf(req: JadhagamRequest, request: Request = None):
     if not acquired:
         return _rate_limit_response(5, "concurrent PDF")
     try:
-        pdf_bytes = generate_pdf_bytes(data)
+        pdf_bytes = generate_pdf_bytes(
+            data,
+            pdf_title=CONFIG.pdf_title,
+            default_footer=CONFIG.effective_pdf_footer,
+            app_name=CONFIG.app_name,
+        )
     except Exception as exc:
         return _accuracy_error_response(AccuracyGuardError(f"PDF rendering error: {exc}"))
     finally:
         PDF_SEMAPHORE.release()
 
-    safe_name = re.sub(r"[^a-zA-Z0-9_-]+", "_", req.name or "jadhagam").strip("_") or "jadhagam"
-    filename = f"jadhagam_{safe_name}_{req.birth_date}.pdf"
+    prefix = CONFIG.pdf_filename_prefix
+    safe_name = re.sub(r"[^a-zA-Z0-9_-]+", "_", req.name or "").strip("_")
+    safe_date = re.sub(r"[^0-9-]+", "", req.birth_date or "") or "chart"
+    filename = f"{prefix}_{safe_name}_{safe_date}.pdf" if safe_name else f"{prefix}_{safe_date}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -288,6 +297,12 @@ def api_timezone(lat: float = Query(..., ge=-89.9, le=89.9), lon: float = Query(
 def api_config():
     """Safe public configuration for the frontend."""
     return {
+        "app_name": CONFIG.app_name,
+        "app_subtitle": CONFIG.app_subtitle,
+        "pdf_title": CONFIG.pdf_title,
+        "site_domain": CONFIG.site_domain,
+        "pdf_default_footer": CONFIG.effective_pdf_footer,
+        "pdf_filename_prefix": CONFIG.pdf_filename_prefix,
         "repo_issues_url": CONFIG.repo_issues_url,
         "source_repo_url": CONFIG.source_repo_url,
         "turnstile_enabled": CONFIG.turnstile_enabled,
@@ -317,6 +332,23 @@ if os.path.isdir(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+def _render_index_html() -> str:
+    index_path = os.path.join(STATIC_DIR, "index.html")
+    with open(index_path, "r", encoding="utf-8") as f:
+        tpl = f.read()
+    replacements = {
+        "{{APP_NAME}}": html.escape(CONFIG.app_name, quote=True),
+        "{{APP_SUBTITLE}}": html.escape(CONFIG.app_subtitle, quote=True),
+        "{{PDF_TITLE}}": html.escape(CONFIG.pdf_title, quote=True),
+        "{{SITE_DOMAIN}}": html.escape(CONFIG.site_domain, quote=True),
+        "{{PDF_DEFAULT_FOOTER}}": html.escape(CONFIG.effective_pdf_footer, quote=True),
+        "{{PDF_FILENAME_PREFIX}}": html.escape(CONFIG.pdf_filename_prefix, quote=True),
+    }
+    for token, value in replacements.items():
+        tpl = tpl.replace(token, value)
+    return tpl
+
+
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+    return HTMLResponse(content=_render_index_html())

@@ -1,6 +1,6 @@
-# நல்ஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)
+# EasyJathagam — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)
 
-An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jadhagam web application using **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in **NASA JPL DE441** ephemeris (`1201–2399 CE`), producing an authentic double-bordered single-page A4 printable horoscope matching traditional South Indian Tamil Jadhagam conventions.
+An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jadhagam web application using **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in **NASA JPL DE441** ephemeris (`1201–2398 CE`), producing an authentic double-bordered single-page A4 printable horoscope matching traditional South Indian Tamil Jadhagam conventions.
 
 ## Features & Astronomical Accuracy
 - **Ephemeris**: **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in NASA JPL DE441 planetary ephemeris, thread-safe per-request `Context()`, and exact IERS $\Delta T$ corrections.
@@ -17,6 +17,7 @@ An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jad
   - **Structured Optional Bottom Details** (Address/Village, Occupation, Other Details, Community/Kulam, Kuladeivam, Siblings, Property Details, Contact).
 - **Places & Timezones**: Built-in offline gazetteer of Tamil Nadu, India, and international cities, optional OpenStreetMap Nominatim lookup, automatic IANA timezone & historical DST detection via `timezonefinder`, and manual Lat/Lon entry.
 - **Single-Page A4 Export & Mobile Sharing**: Double-bordered A4 single-page print (`@media print`), server-side headless Chromium PDF download (`POST /api/pdf`), and 1-tap WhatsApp sharing.
+- **Fork-Friendly Configurable Branding**: Rebrand the app name, subtitle, PDF heading, domain, default PDF footer, and PDF filename prefix via environment variables — no code edits needed.
 
 ## Running Locally
 
@@ -33,7 +34,7 @@ docker compose up --build
 ```
 Then open `http://localhost:8000` in your browser. To run in the background, use `docker compose up -d --build` (and `docker compose down` to stop).
 
-To customize rate limits, port, or Turnstile keys, copy `.env.example` to `.env` before starting:
+To customize branding, rate limits, port, or Turnstile keys, copy `.env.example` to `.env` before starting:
 ```bash
 cp .env.example .env
 docker compose up -d --build
@@ -42,7 +43,7 @@ docker compose up -d --build
 ### Plain Docker CLI
 ```bash
 docker build -t tamil-jadhagam .
-docker run -p 8000:8080 tamil-jadhagam
+docker run -p 8000:8080 -e APP_NAME="MyJathagam" -e SITE_DOMAIN="myjathagam.in" tamil-jadhagam
 ```
 
 ## Running Tests & Stress Tests
@@ -52,9 +53,20 @@ python3 test_jadhagam.py
 python3 stress_test.py
 ```
 
-## Configuration & Anti-Bot Protection
-All rate limits, PDF concurrency caps, payload limits, and optional Cloudflare Turnstile checks are configurable via environment variables (see [.env.example](.env.example)):
+## Configuration, Branding & Anti-Bot Protection
+All branding, rate limits, PDF concurrency caps, payload limits, and optional Cloudflare Turnstile checks are configurable via environment variables (see [.env.example](.env.example)):
 
+### Branding (Fork / Self-Hosting)
+| Variable | Default | Purpose |
+|---|---|---|
+| `APP_NAME` | `EasyJathagam` | App name shown in browser title, topbar, WhatsApp share, and PDF metadata |
+| `APP_SUBTITLE` | `தமிழ் ஒரு பக்க ஜாதகம் · திருக்கணிதம் · Swiss Ephemeris 3 (DE441)` | Subtitle shown in the header and SEO meta description |
+| `PDF_TITLE` | `திருக்கணித ஜாதகம்` | Centered title printed at the top of the A4 preview and exported PDF |
+| `SITE_DOMAIN` | *(empty)* | Optional public domain (e.g., `easyjathagam.in`) shown in the default footer & WhatsApp share |
+| `PDF_DEFAULT_FOOTER` | *(auto)* | Optional custom default footer (defaults to `<SITE_DOMAIN or APP_NAME> · திருக்கணித கம்ப்யூட்டர் ஜாதகம்`) |
+| `PDF_FILENAME_PREFIX` | `jadhagam` | Prefix for downloaded PDF filenames (e.g., `easyjathagam` → `easyjathagam_2000-01-15.pdf`) |
+
+### Security & Anti-Bot Guardrails
 | Variable | Default | Purpose |
 |---|---|---|
 | `RATE_LIMIT_ENABLED` | `true` | Toggle per-IP sliding-window rate limiting |

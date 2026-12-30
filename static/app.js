@@ -75,6 +75,50 @@
   let calcSeq = 0;
   let isSheetZoomed = false;
 
+  // Dynamic branding loaded synchronously from server-rendered data attributes (+ synced via /api/config)
+  const _ds = document.body.dataset || {};
+  const brandConfig = {
+    appName: (_ds.appName && !_ds.appName.includes('{{')) ? _ds.appName : 'EasyJathagam',
+    appSubtitle: (_ds.appSubtitle && !_ds.appSubtitle.includes('{{'))
+      ? _ds.appSubtitle
+      : 'தமிழ் ஒரு பக்க ஜாதகம் · திருக்கணிதம் · Swiss Ephemeris 3 (DE441)',
+    pdfTitle: (_ds.pdfTitle && !_ds.pdfTitle.includes('{{')) ? _ds.pdfTitle : 'திருக்கணித ஜாதகம்',
+    siteDomain: (_ds.siteDomain && !_ds.siteDomain.includes('{{')) ? _ds.siteDomain : '',
+    pdfDefaultFooter: (_ds.pdfDefaultFooter && !_ds.pdfDefaultFooter.includes('{{'))
+      ? _ds.pdfDefaultFooter
+      : 'EasyJathagam · திருக்கணித கம்ப்யூட்டர் ஜாதகம்',
+    pdfFilenamePrefix: (_ds.pdfFilenamePrefix && !_ds.pdfFilenamePrefix.includes('{{'))
+      ? _ds.pdfFilenamePrefix
+      : 'jadhagam',
+    repoIssuesUrl: '',
+    sourceRepoUrl: '',
+  };
+
+  async function loadAppConfig() {
+    try {
+      const resp = await fetch('/api/config');
+      if (!resp.ok) return;
+      const cfg = await resp.json();
+      if (cfg.app_name) brandConfig.appName = cfg.app_name;
+      if (cfg.app_subtitle) brandConfig.appSubtitle = cfg.app_subtitle;
+      if (cfg.pdf_title) brandConfig.pdfTitle = cfg.pdf_title;
+      if (typeof cfg.site_domain === 'string') brandConfig.siteDomain = cfg.site_domain;
+      if (cfg.pdf_default_footer) brandConfig.pdfDefaultFooter = cfg.pdf_default_footer;
+      if (cfg.pdf_filename_prefix) brandConfig.pdfFilenamePrefix = cfg.pdf_filename_prefix;
+      if (typeof cfg.repo_issues_url === 'string') brandConfig.repoIssuesUrl = cfg.repo_issues_url;
+      if (typeof cfg.source_repo_url === 'string') brandConfig.sourceRepoUrl = cfg.source_repo_url;
+
+      const sheetTitleEl = document.getElementById('out-sheet-title');
+      if (sheetTitleEl) sheetTitleEl.textContent = brandConfig.pdfTitle;
+      if (footerNoteInputEl && !footerNoteInputEl.value.trim()) {
+        footerNoteInputEl.placeholder = `உதா: ${brandConfig.pdfDefaultFooter}`;
+        renderFooterDom('');
+      }
+    } catch (_) {
+      // Fall back silently to server-injected data attributes
+    }
+  }
+
   // User's local calendar date
   const _now = new Date();
   const todayIso = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
@@ -268,7 +312,7 @@
   function renderFooterDom(footerText) {
     const footOut = document.getElementById('out-footer-note');
     if (!footOut) return false;
-    const effective = (footerText || '').trim() || 'நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
+    const effective = (footerText || '').trim() || brandConfig.pdfDefaultFooter;
     footOut.innerHTML = effective
       .split('\n')
       .map((l) => l.trim())
@@ -761,7 +805,7 @@
     });
     const addrItem = DETAIL_INPUTS.find((i) => i.key === 'address');
     if (addrItem && addrItem.el) addrItem.el.value = 'அண்ணா நகர், சென்னை';
-    footerNoteInputEl.value = 'நல்ஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
+    footerNoteInputEl.value = '';
     setDatePartsFromIso(refDayEl, refMonthEl, refYearEl, refDateInputEl, todayIso);
     ayanamsaSelectEl.value = 'lahiri';
     nodeSelectEl.value = 'mean';
@@ -790,7 +834,8 @@
       throw new Error(err.detail || 'PDF export failed');
     }
     const blob = await resp.blob();
-    return { blob, filename: `naljadhagam_${payload.birth_date}.pdf` };
+    const prefix = brandConfig.pdfFilenamePrefix || 'jadhagam';
+    return { blob, filename: `${prefix}_${payload.birth_date}.pdf` };
   }
 
   function triggerBlobDownload(blob, filename) {
@@ -807,8 +852,9 @@
   function buildWhatsAppSummary(data) {
     const m = data.meta;
     const p = data.panchangam;
+    const domain = (brandConfig.siteDomain || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
     const lines = [
-      '*நல்ஜாதகம் (தமிழ் ஒரு பக்க ஜாதகம்)*',
+      `*${brandConfig.appName} — ${brandConfig.pdfTitle}*`,
       m.name ? `பெயர்: ${m.name}${m.gender_ta ? ` (${m.gender_ta})` : ''}` : '',
       `பிறந்த தேதி: ${p.birth_date}`,
       `தமிழ் தேதி: ${p.tamil_date}`,
@@ -820,6 +866,7 @@
       `திதி: ${p.tithi} | யோகம்: ${p.yogam}`,
       `தசை இருப்பு: ${data.dasa.balance.text}`,
       `நடப்பு தசா புக்தி: ${data.dasa.current.text}`,
+      domain ? `https://${domain}` : '',
     ].filter(Boolean);
     return lines.join('\n');
   }
@@ -854,7 +901,7 @@
       if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
         await navigator.share({
           files: [pdfFile],
-          title: 'நல்ஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம்',
+          title: `${brandConfig.appName} — ${brandConfig.pdfTitle}`,
           text: summary,
         });
         setStatus('Shared Jadhagam A4 PDF.', 'info');
@@ -889,6 +936,7 @@
   });
 
   // Initial load with default synthetic demo so page renders immediately
+  loadAppConfig();
   updateCoordsSummary();
   calculateJadhagam(false);
 })();
