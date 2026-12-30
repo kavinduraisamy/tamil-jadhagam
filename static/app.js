@@ -68,6 +68,8 @@
   const btnZoomToggle = document.getElementById('btn-zoom-toggle');
   const btnWhatsapp = document.getElementById('btn-whatsapp');
   const btnWhatsappMobile = document.getElementById('btn-whatsapp-mobile');
+  const btnPdfMobile = document.getElementById('btn-pdf-mobile');
+  const btnDasaMobile = document.getElementById('btn-dasa-mobile');
 
   let lastData = null;
   let searchTimer = null;
@@ -781,11 +783,14 @@
     scheduleAutoCalc(0);
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     syncDateParts(birthDayEl, birthMonthEl, birthYearEl, birthDateEl);
     syncDateParts(refDayEl, refMonthEl, refYearEl, refDateInputEl);
-    calculateJadhagam(true);
+    await calculateJadhagam(true);
+    if (window.innerWidth <= 860 && previewToolbar) {
+      previewToolbar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   });
 
   // Load Neutral Demo Preset (Synthetic Example with authentic Tamil names)
@@ -815,19 +820,20 @@
     calculateJadhagam(true);
   });
 
-  btnPrint.addEventListener('click', () => {
-    window.print();
-  });
+  if (btnPrint) {
+    btnPrint.addEventListener('click', () => {
+      window.print();
+    });
+  }
 
-  // Per-payload PDF blob cache so repeated PDF downloads / WhatsApp shares are instant
-  // and mobile navigator.share() can run synchronously within a fresh user gesture.
+  // Per-payload PDF blob cache so repeated PDF downloads / WhatsApp PDF shares are instant
+  // and mobile navigator.share({ files }) can run synchronously within a fresh user gesture.
   let cachedPdf = null; // { key, blob, filename }
-  let pendingShare = null; // { pdfFile, blob, filename, summary, title }
+  let pendingShare = null; // { pdfFile, blob, filename }
 
   const shareModal = document.getElementById('share-modal');
   const btnCloseShare = document.getElementById('btn-close-share');
   const btnSharePdfNow = document.getElementById('btn-share-pdf-now');
-  const btnShareWaText = document.getElementById('btn-share-wa-text');
   const btnShareDownloadPdf = document.getElementById('btn-share-download-pdf');
 
   async function fetchPdfBlob() {
@@ -848,9 +854,11 @@
       }
       throw new Error(err.detail || 'PDF export failed');
     }
-    const blob = await resp.blob();
-    const prefix = brandConfig.pdfFilenamePrefix || 'jadhagam';
-    const filename = `${prefix}_${payload.birth_date}.pdf`;
+    const rawBlob = await resp.blob();
+    const blob = new Blob([rawBlob], { type: 'application/pdf' });
+    const prefix = (brandConfig.pdfFilenamePrefix || 'jadhagam').replace(/[^a-z0-9_-]+/gi, '_').toLowerCase() || 'jadhagam';
+    const safeDate = String(payload.birth_date || 'chart').replace(/[^0-9-]+/g, '') || 'chart';
+    const filename = `${prefix}_${safeDate}.pdf`;
     cachedPdf = { key, blob, filename };
     return { blob, filename };
   }
@@ -863,32 +871,10 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function buildWhatsAppSummary(data) {
-    const m = data.meta;
-    const p = data.panchangam;
-    const domain = (brandConfig.siteDomain || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-    const lines = [
-      `*${brandConfig.appName} — ${brandConfig.pdfTitle}*`,
-      m.name ? `பெயர்: ${m.name}${m.gender_ta ? ` (${m.gender_ta})` : ''}` : '',
-      `பிறந்த தேதி: ${p.birth_date}`,
-      `தமிழ் தேதி: ${p.tamil_date}`,
-      `பிறந்த நேரம்: ${p.birth_time}`,
-      `பிறந்த ஊர்: ${p.place}`,
-      `ஜன்ம நட்சத்திரம்: ${p.janma_nakshatra}`,
-      `ஜன்ம ராசி: ${p.janma_rasi}`,
-      `ஜன்ம லக்னம்: ${p.janma_lagnam}`,
-      `திதி: ${p.tithi} | யோகம்: ${p.yogam}`,
-      `தசை இருப்பு: ${data.dasa.balance.text}`,
-      `நடப்பு தசா புக்தி: ${data.dasa.current.text}`,
-      domain ? `https://${domain}` : '',
-    ].filter(Boolean);
-    return lines.join('\n');
-  }
-
-  function canShareFile(pdfFile) {
+  function canSharePdfFile(pdfFile) {
     try {
       return Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [pdfFile] }));
     } catch (_) {
@@ -899,7 +885,7 @@
   function openShareModal(ctx) {
     pendingShare = ctx;
     if (btnSharePdfNow) {
-      btnSharePdfNow.style.display = canShareFile(ctx.pdfFile) ? 'inline-flex' : 'none';
+      btnSharePdfNow.style.display = canSharePdfFile(ctx.pdfFile) ? 'inline-flex' : 'none';
     }
     if (shareModal) {
       shareModal.classList.add('open');
@@ -910,17 +896,28 @@
     if (shareModal) shareModal.classList.remove('open');
   }
 
-  function isUserGestureError(err) {
+  function isUserGestureTimeoutError(err) {
     if (!err) return false;
-    const name = String(err.name || '');
     const msg = String(err.message || '').toLowerCase();
-    return name === 'NotAllowedError' || msg.includes('user gesture') || msg.includes('activation');
+    return msg.includes('user gesture') || msg.includes('activation');
   }
 
-  btnPdf.addEventListener('click', async () => {
-    btnPdf.disabled = true;
-    const orig = btnPdf.textContent;
-    btnPdf.textContent = 'Generating PDF...';
+  function fallbackDownloadForShare(blob, filename) {
+    triggerBlobDownload(blob, filename);
+    closeShareModal();
+    setStatus(
+      'A4 PDF downloaded. Your browser blocked direct PDF sharing — attach the downloaded PDF in WhatsApp (or open in Google Chrome for 1-tap share).',
+      'info'
+    );
+  }
+
+  async function handlePdfDownload() {
+    const pdfBtns = [btnPdf, btnPdfMobile].filter(Boolean);
+    const origTexts = pdfBtns.map((b) => b.textContent);
+    pdfBtns.forEach((b) => {
+      b.disabled = true;
+      b.textContent = 'Generating PDF...';
+    });
     setStatus('');
     try {
       const { blob, filename } = await fetchPdfBlob();
@@ -929,60 +926,57 @@
     } catch (err) {
       setStatus(err.message || 'PDF download failed', 'error');
     } finally {
-      btnPdf.disabled = false;
-      btnPdf.textContent = orig;
+      pdfBtns.forEach((b, idx) => {
+        b.disabled = false;
+        b.textContent = origTexts[idx];
+      });
     }
-  });
+  }
 
-  async function handleWhatsAppShare() {
+  if (btnPdf) btnPdf.addEventListener('click', handlePdfDownload);
+  if (btnPdfMobile) btnPdfMobile.addEventListener('click', handlePdfDownload);
+
+  async function handleWhatsAppPdfShare() {
     if (!lastData) return;
     const payloadKey = JSON.stringify(buildPayload());
-    const summary = buildWhatsAppSummary(lastData);
-    const title = `${brandConfig.appName} — ${brandConfig.pdfTitle}`;
 
-    // Fast path: PDF is already cached for current birth details -> invoke navigator.share
-    // synchronously inside this click gesture (zero awaits before share!).
+    // Fast path: PDF is already cached -> invoke navigator.share({ files }) synchronously
+    // inside this click gesture (files only, no text summary).
     if (cachedPdf && cachedPdf.key === payloadKey) {
       const { blob, filename } = cachedPdf;
       const pdfFile = new File([blob], filename, { type: 'application/pdf' });
-      if (canShareFile(pdfFile)) {
+      if (canSharePdfFile(pdfFile)) {
         try {
-          await navigator.share({ files: [pdfFile], title, text: summary });
+          await navigator.share({ files: [pdfFile] });
           setStatus('Shared Jadhagam A4 PDF.', 'info');
-          return;
         } catch (err) {
           if (err && err.name === 'AbortError') {
             setStatus('');
-            return;
+          } else {
+            fallbackDownloadForShare(blob, filename);
           }
-          // Fall through to share modal if native share failed
-          openShareModal({ pdfFile, blob, filename, summary, title });
-          return;
         }
       } else {
-        triggerBlobDownload(blob, filename);
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(summary)}`;
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
-        setStatus('WhatsApp opened with summary & A4 PDF downloaded so you can attach it.', 'info');
-        return;
+        fallbackDownloadForShare(blob, filename);
       }
+      return;
     }
 
-    // Slow path: Generate PDF first, then try native share if user gesture is still active;
-    // if gesture expired during PDF generation (common on mobile), open the 1-tap Share Modal!
+    // Slow path: Generate PDF first, then try native PDF share if user gesture is still active;
+    // if gesture expired while generating, open the 1-tap Share Modal for a fresh tap gesture.
     const btns = [btnWhatsapp, btnWhatsappMobile].filter(Boolean);
     btns.forEach((b) => (b.disabled = true));
-    setStatus('Preparing A4 PDF for WhatsApp...', 'info');
+    setStatus('Preparing A4 PDF for sharing...', 'info');
     try {
       const { blob, filename } = await fetchPdfBlob();
       const pdfFile = new File([blob], filename, { type: 'application/pdf' });
-      const ctx = { pdfFile, blob, filename, summary, title };
+      const ctx = { pdfFile, blob, filename };
 
-      if (canShareFile(pdfFile)) {
+      if (canSharePdfFile(pdfFile)) {
         const gestureStillActive = !navigator.userActivation || navigator.userActivation.isActive;
         if (gestureStillActive) {
           try {
-            await navigator.share({ files: [pdfFile], title, text: summary });
+            await navigator.share({ files: [pdfFile] });
             setStatus('Shared Jadhagam A4 PDF.', 'info');
             return;
           } catch (err) {
@@ -990,12 +984,13 @@
               setStatus('');
               return;
             }
-            if (isUserGestureError(err)) {
+            if (isUserGestureTimeoutError(err)) {
               setStatus('A4 PDF ready — tap "Share A4 PDF via WhatsApp".', 'info');
               openShareModal(ctx);
               return;
             }
-            throw err;
+            fallbackDownloadForShare(blob, filename);
+            return;
           }
         } else {
           setStatus('A4 PDF ready — tap "Share A4 PDF via WhatsApp".', 'info');
@@ -1003,15 +998,13 @@
           return;
         }
       } else {
-        triggerBlobDownload(blob, filename);
-        setStatus('A4 PDF downloaded — tap below to open WhatsApp.', 'info');
-        openShareModal(ctx);
+        fallbackDownloadForShare(blob, filename);
       }
     } catch (err) {
       if (err && err.name === 'AbortError') {
         setStatus('');
       } else {
-        setStatus(err.message || 'WhatsApp share failed', 'error');
+        setStatus(err.message || 'PDF share failed', 'error');
       }
     } finally {
       btns.forEach((b) => (b.disabled = false));
@@ -1021,10 +1014,10 @@
   if (btnSharePdfNow) {
     btnSharePdfNow.addEventListener('click', () => {
       if (!pendingShare) return;
-      const { pdfFile, title, summary } = pendingShare;
-      // Called synchronously inside click handler — guaranteed fresh user gesture!
+      const { pdfFile, blob, filename } = pendingShare;
+      // Called synchronously inside click handler — guaranteed fresh user gesture, PDF file only.
       navigator
-        .share({ files: [pdfFile], title, text: summary })
+        .share({ files: [pdfFile] })
         .then(() => {
           closeShareModal();
           setStatus('Shared Jadhagam A4 PDF.', 'info');
@@ -1033,19 +1026,9 @@
           if (err && err.name === 'AbortError') {
             setStatus('');
           } else {
-            setStatus(err.message || 'Unable to open share sheet. Try downloading PDF.', 'error');
+            fallbackDownloadForShare(blob, filename);
           }
         });
-    });
-  }
-
-  if (btnShareWaText) {
-    btnShareWaText.addEventListener('click', () => {
-      if (!pendingShare) return;
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(pendingShare.summary)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-      closeShareModal();
-      setStatus('Opened WhatsApp with Jadhagam summary.', 'info');
     });
   }
 
@@ -1065,12 +1048,15 @@
     });
   }
 
-  if (btnWhatsapp) btnWhatsapp.addEventListener('click', handleWhatsAppShare);
-  if (btnWhatsappMobile) btnWhatsappMobile.addEventListener('click', handleWhatsAppShare);
+  if (btnWhatsapp) btnWhatsapp.addEventListener('click', handleWhatsAppPdfShare);
+  if (btnWhatsappMobile) btnWhatsappMobile.addEventListener('click', handleWhatsAppPdfShare);
 
-  btnDasaModal.addEventListener('click', () => {
+  function openDasaModal() {
     if (lastData) dasaModal.classList.add('open');
-  });
+  }
+  if (btnDasaModal) btnDasaModal.addEventListener('click', openDasaModal);
+  if (btnDasaMobile) btnDasaMobile.addEventListener('click', openDasaModal);
+
   btnCloseDasa.addEventListener('click', () => {
     dasaModal.classList.remove('open');
   });

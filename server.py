@@ -351,4 +351,4 @@ def _render_index_html() -> str:
 
 @app.get("/")
 def index():
-    return HTMLResponse(content=_render_index_html())
+    return HTMLResponse(content=_render_index_html(), headers={"Cache-Control": "no-cache"})
