@@ -604,15 +604,6 @@ details.advanced-box .adv-body {
   justify-content: space-between;
 }
 
-.sheet-top-brand {
-  position: absolute;
-  top: 4mm;
-  left: 6mm;
-  font-size: 8.8pt;
-  font-weight: 700;
-  color: #333;
-}
-
 .sheet-top-date {
   position: absolute;
   top: 4mm;
@@ -622,9 +613,25 @@ details.advanced-box .adv-body {
   font-variant-numeric: tabular-nums;
 }
 
+.sheet-title {
+  font-size: 13.5pt;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+  border-bottom: 1.1px solid #222;
+}
+
+.sheet-inner.density-dense .sheet-title {
+  font-size: 12pt;
+  padding-bottom: 2px;
+  margin-bottom: 2px;
+}
+
 .sloka-block {
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .sloka-om {
@@ -764,7 +771,7 @@ details.advanced-box .adv-body {
 
 .chart-cell {
   width: 25%;
-  height: 72px;
+  height: 64px;
   border: 1.1px solid #111;
   vertical-align: top;
   padding: 4px 5px;

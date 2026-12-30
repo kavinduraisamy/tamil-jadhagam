@@ -194,16 +194,16 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
   }}
   .sheet {{
     width: 100%;
-    min-height: 277mm;
+    min-height: 274mm;
     border: 0.9px solid #111;
-    padding: 5mm 6mm 4mm 6mm;
+    padding: 4mm 6mm 3.5mm 6mm;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
   }}
   .sheet.density-compact .info-grid td {{
-    padding: 1.6px 2px;
+    padding: 1.5px 2px;
     font-size: 9.0pt;
   }}
   .sheet.density-compact .udayadhi-row {{
@@ -211,11 +211,11 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     margin-bottom: 3px;
   }}
   .sheet.density-compact .graha-table td {{
-    padding: 2.0px 3px;
+    padding: 1.9px 3px;
     font-size: 8.9pt;
   }}
   .sheet.density-compact .chart-cell {{
-    height: 62px;
+    height: 56px;
   }}
   .sheet.density-compact .bottom-summary {{
     font-size: 9.0pt;
@@ -426,7 +426,7 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
   }}
   .chart-cell {{
     width: 25%;
-    height: 70px;
+    height: 62px;
     border: 1.1px solid #111;
     vertical-align: top;
     padding: 4px 5px;
@@ -530,23 +530,29 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     line-height: 1.34;
     color: #222;
   }}
-  .top-brand {{
-    position: absolute;
-    top: 4mm;
-    left: 6mm;
-    font-size: 8.8pt;
+  .sheet-title {{
+    font-size: 13.5pt;
     font-weight: 700;
-    color: #333;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+    border-bottom: 1.1px solid #222;
+  }}
+  .sheet.density-dense .sheet-title {{
+    font-size: 12pt;
+    padding-bottom: 2px;
+    margin-bottom: 2px;
   }}
 </style>
 </head>
 <body>
   <div class="sheet-outer-border">
   <div class="{sheet_cls}">
-    <div class="top-brand">சுபஜாதகம்</div>
     <div class="top-date">{_esc(m["generated_date"])}</div>
 
     <div class="sloka-block">
+      <div class="sheet-title">சுபஜாதகம்</div>
       <div class="sloka-om">ஓம் நமச்சிவாய</div>
       <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
       <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
