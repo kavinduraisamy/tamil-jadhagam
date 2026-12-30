@@ -391,16 +391,18 @@ def test_configurable_branding():
         "SITE_DOMAIN",
         "PDF_DEFAULT_FOOTER",
         "PDF_FILENAME_PREFIX",
+        "SOURCE_REPO_URL",
     )
     old_env = {k: os.environ.get(k) for k in brand_keys}
     try:
-        # 1. Domain-based auto footer + custom prefix
+        # 1. Domain-based auto footer + custom prefix + AGPL Source Code link
         os.environ["APP_NAME"] = "EasyJathagam"
         os.environ["APP_SUBTITLE"] = "Free Single-Page Tamil Jadhagam"
         os.environ["PDF_TITLE"] = "ஈஸி ஜாதகம்"
         os.environ["SITE_DOMAIN"] = "easyjathagam.in"
         os.environ["PDF_DEFAULT_FOOTER"] = ""
         os.environ["PDF_FILENAME_PREFIX"] = "EasyJathagam!! 2026"
+        os.environ["SOURCE_REPO_URL"] = "https://github.com/example/my-jadhagam-fork"
         cfg = reload_security_config()
         assert cfg.effective_pdf_footer == "easyjathagam.in · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
         assert cfg.pdf_filename_prefix == "easyjathagam_2026"
@@ -411,6 +413,7 @@ def test_configurable_branding():
         assert pub["site_domain"] == "easyjathagam.in"
         assert pub["pdf_default_footer"] == "easyjathagam.in · திருக்கணித கம்ப்யூட்டர் ஜாதகம்"
         assert pub["pdf_filename_prefix"] == "easyjathagam_2026"
+        assert pub["source_repo_url"] == "https://github.com/example/my-jadhagam-fork"
 
         html_body = index().body.decode("utf-8")
         assert "{{" not in html_body, "Unreplaced template placeholder found in index HTML!"
@@ -418,15 +421,18 @@ def test_configurable_branding():
         assert 'id="out-sheet-title">ஈஸி ஜாதகம்</div>' in html_body
         assert 'data-site-domain="easyjathagam.in"' in html_body
         assert 'data-pdf-filename-prefix="easyjathagam_2026"' in html_body
+        assert 'href="https://github.com/example/my-jadhagam-fork"' in html_body and ">Source Code</a>" in html_body
 
-        # 2. Explicit PDF_DEFAULT_FOOTER + XSS escaping in env vars
+        # 2. Explicit PDF_DEFAULT_FOOTER + XSS escaping & non-http URL rejection
         os.environ["APP_NAME"] = 'Fork<script>alert(1)</script>"Brand'
         os.environ["PDF_TITLE"] = "<b>My Astro Center</b>"
         os.environ["PDF_DEFAULT_FOOTER"] = "myastro.in · <img src=x onerror=alert(1)>"
+        os.environ["SOURCE_REPO_URL"] = "javascript:alert(1)"
         reload_security_config()
 
         xss_index = index().body.decode("utf-8")
         assert "<script>alert(1)</script>" not in xss_index
+        assert "javascript:alert(1)" not in xss_index
         assert "Fork&lt;script&gt;alert(1)&lt;/script&gt;&quot;Brand" in xss_index
         assert "&lt;b&gt;My Astro Center&lt;/b&gt;" in xss_index
 

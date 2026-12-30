@@ -66,6 +66,16 @@ def _sanitize_filename_prefix(raw: str, default: str = "jadhagam") -> str:
     return (cleaned[:32] or default)
 
 
+def _sanitize_http_url(raw: str, default: str = "") -> str:
+    cleaned = (raw or "").strip()[:300]
+    if not cleaned:
+        return default
+    lower = cleaned.lower()
+    if lower.startswith("https://") or lower.startswith("http://"):
+        return cleaned
+    return default
+
+
 @dataclass(frozen=True)
 class SecurityConfig:
     rate_limit_enabled: bool
@@ -109,8 +119,14 @@ class SecurityConfig:
             nominatim_min_interval_sec=_env_float("NOMINATIM_MIN_INTERVAL_SEC", 1.1, minimum=0.0),
             turnstile_site_key=os.environ.get("TURNSTILE_SITE_KEY", "").strip(),
             turnstile_secret_key=os.environ.get("TURNSTILE_SECRET_KEY", "").strip(),
-            repo_issues_url=os.environ.get("REPO_ISSUES_URL", "").strip(),
-            source_repo_url=os.environ.get("SOURCE_REPO_URL", "").strip(),
+            repo_issues_url=_sanitize_http_url(
+                os.environ.get("REPO_ISSUES_URL", ""),
+                default="https://github.com/kavinduraisamy/tamil-jadhagam/issues",
+            ),
+            source_repo_url=_sanitize_http_url(
+                os.environ.get("SOURCE_REPO_URL", ""),
+                default="https://github.com/kavinduraisamy/tamil-jadhagam",
+            ),
             app_name=_env_str("APP_NAME", "EasyJathagam", max_len=80),
             app_subtitle=_env_str(
                 "APP_SUBTITLE",

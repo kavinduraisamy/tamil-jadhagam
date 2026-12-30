@@ -336,6 +336,11 @@ def _render_index_html() -> str:
     index_path = os.path.join(STATIC_DIR, "index.html")
     with open(index_path, "r", encoding="utf-8") as f:
         tpl = f.read()
+    source_repo_link = (
+        f' · <a href="{html.escape(CONFIG.source_repo_url, quote=True)}" target="_blank" rel="noopener">Source Code</a>'
+        if CONFIG.source_repo_url
+        else ""
+    )
     replacements = {
         "{{APP_NAME}}": html.escape(CONFIG.app_name, quote=True),
         "{{APP_SUBTITLE}}": html.escape(CONFIG.app_subtitle, quote=True),
@@ -343,6 +348,7 @@ def _render_index_html() -> str:
         "{{SITE_DOMAIN}}": html.escape(CONFIG.site_domain, quote=True),
         "{{PDF_DEFAULT_FOOTER}}": html.escape(CONFIG.effective_pdf_footer, quote=True),
         "{{PDF_FILENAME_PREFIX}}": html.escape(CONFIG.pdf_filename_prefix, quote=True),
+        "{{SOURCE_REPO_LINK}}": source_repo_link,
     }
     for token, value in replacements.items():
         tpl = tpl.replace(token, value)
