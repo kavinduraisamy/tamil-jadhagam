@@ -10,4 +10,5 @@ venv/
 .env.*
 docker-compose.yml
 test_jadhagam.py
+stress_test.py
 *.pdf

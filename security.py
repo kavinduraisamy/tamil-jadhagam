@@ -15,7 +15,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass
 from typing import Deque, Dict, Optional, Tuple
 
@@ -94,12 +94,13 @@ class SecurityConfig:
 
 class SlidingWindowRateLimiter:
     """
-    Thread-safe, memory-bounded sliding-window rate limiter keyed by (bucket, client_ip).
+    Thread-safe, O(1) memory-bounded sliding-window rate limiter keyed by (bucket, client_ip).
+    Uses OrderedDict LRU eviction so spoofed-IP floods stay strictly O(1) per request.
     """
 
     def __init__(self, max_entries: int = 10000) -> None:
         self._lock = threading.Lock()
-        self._buckets: Dict[Tuple[str, str], Deque[float]] = {}
+        self._buckets: "OrderedDict[Tuple[str, str], Deque[float]]" = OrderedDict()
         self._max_entries = max_entries
 
     def check(self, bucket: str, client_ip: str, limit: int, window_sec: float) -> Tuple[bool, int]:
@@ -112,22 +113,14 @@ class SlidingWindowRateLimiter:
         key = (bucket, client_ip)
 
         with self._lock:
-            # Bound memory under IP-flooding attacks by pruning stale keys
-            if len(self._buckets) >= self._max_entries and key not in self._buckets:
-                stale_keys = [
-                    k for k, dq in self._buckets.items() if not dq or dq[-1] < now - 3600.0
-                ]
-                for k in stale_keys:
-                    del self._buckets[k]
-                if len(self._buckets) >= self._max_entries:
-                    # Evict oldest entry if still full
-                    oldest = min(self._buckets.items(), key=lambda item: item[1][-1] if item[1] else 0.0)[0]
-                    del self._buckets[oldest]
-
             dq = self._buckets.get(key)
             if dq is None:
+                while len(self._buckets) >= self._max_entries:
+                    self._buckets.popitem(last=False)
                 dq = deque()
                 self._buckets[key] = dq
+            else:
+                self._buckets.move_to_end(key)
 
             while dq and dq[0] <= cutoff:
                 dq.popleft()

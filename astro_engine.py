@@ -240,9 +240,9 @@ AYANAMSA_MODES = {
 _SABHARI_EPOCH_JD = 2451545.0
 _SABHARI_MEAN_AT_EPOCH = 23.7150161520
 
-# Built-in NASA JPL DE441 ephemeris range in Swiss Ephemeris 3 (high precision without external files)
+# Built-in NASA JPL DE441 ephemeris range in Swiss Ephemeris 3 (1-year safety buffer at both ends)
 MIN_SUPPORTED_YEAR = 1201
-MAX_SUPPORTED_YEAR = 2399
+MAX_SUPPORTED_YEAR = 2398
 
 # South Indian Phaladeepika Mandi (மாந்தி) rising ghatis (out of 30)
 # Indexed by Python weekday(): 0=Mon, 1=Tue, 2=Wed, 3=Thu, 4=Fri, 5=Sat, 6=Sun

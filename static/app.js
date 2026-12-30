@@ -80,7 +80,7 @@
   const todayIso = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
 
   function daysInMonth(year, month) {
-    const y = Number.isInteger(year) && year >= 1201 && year <= 2399 ? year : 2000;
+    const y = Number.isInteger(year) && year >= 1201 && year <= 2398 ? year : 2000;
     const m = Math.min(12, Math.max(1, month || 1));
     return new Date(y, m, 0).getDate();
   }
@@ -120,7 +120,7 @@
     const curD = parseInt(dayEl.value, 10) || 1;
     const maxD = daysInMonth(y, m);
     populateDaySelect(dayEl, maxD, curD);
-    if (/^\d{4}$/.test(rawYear) && y >= 1201 && y <= 2399) {
+    if (/^\d{4}$/.test(rawYear) && y >= 1201 && y <= 2398) {
       hiddenEl.value = `${rawYear}-${monthEl.value}-${dayEl.value}`;
       return true;
     }

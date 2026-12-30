@@ -45,10 +45,11 @@ docker build -t tamil-jadhagam .
 docker run -p 8000:8080 tamil-jadhagam
 ```
 
-## Running Tests
+## Running Tests & Stress Tests
 
 ```bash
 python3 test_jadhagam.py
+python3 stress_test.py
 ```
 
 ## Configuration & Anti-Bot Protection
