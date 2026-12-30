@@ -897,6 +897,142 @@ def calc_numerology_numbers(birth_date: date) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# South Indian Tamil Thirumana Porutham (திருமணப் பொருத்தம் / பொருந்தும் நட்சத்திரம்)
+# ---------------------------------------------------------------------------
+
+# Rajju group per Nakshatra (0=Pada, 1=Kati, 2=Nabhi, 3=Kantha, 4=Siro)
+_PORUTHAM_RAJJU = [
+    0, 1, 2, 3, 4, 3, 2, 1, 0,
+    0, 1, 2, 3, 4, 3, 2, 1, 0,
+    0, 1, 2, 3, 4, 3, 2, 1, 0,
+]
+
+# Classical Tamil Vedhai obstructive star pairs (symmetric)
+_PORUTHAM_VEDHAI_PAIRS = (
+    (0, 17), (1, 16), (2, 15), (3, 14),
+    (5, 21), (6, 20), (7, 19), (8, 18),
+    (9, 26), (10, 25), (11, 24), (12, 23),
+)
+_PORUTHAM_VEDHAI = {
+    pair for a, b in _PORUTHAM_VEDHAI_PAIRS for pair in ((a, b), (b, a))
+}
+
+# Animal Yoni per Nakshatra (0=Horse..13=Lion) & natural enemy pairs
+_PORUTHAM_YONI = [
+    0, 1, 2, 3, 3, 4, 5, 2, 5,
+    6, 6, 7, 8, 9, 8, 9, 10, 10,
+    4, 11, 12, 11, 13, 0, 13, 7, 1,
+]
+_PORUTHAM_YONI_ENEMIES = {
+    pair
+    for a, b in ((0, 8), (1, 13), (2, 11), (3, 12), (4, 10), (5, 6), (7, 9))
+    for pair in ((a, b), (b, a))
+}
+
+# Traditional Tamil spelling used in printed Porunthum Natchathiram lists
+_PORUTHAM_NAK_LABEL = [
+    "அசுபதி", "பரணி", "கிருத்திகை", "ரோகிணி", "மிருகசீரிஷம்", "திருவாதிரை",
+    "புனர்பூசம்", "பூசம்", "ஆயில்யம்", "மகம்", "பூரம்", "உத்திரம்",
+    "அஸ்தம்", "சித்திரை", "சுவாதி", "விசாகம்", "அனுஷம்", "கேட்டை",
+    "மூலம்", "பூராடம்", "உத்திராடம்", "திருவோணம்", "அவிட்டம்", "சதயம்",
+    "பூரட்டாதி", "உத்திரட்டாதி", "ரேவதி",
+]
+
+# Structured optional bottom additional details (key -> Tamil label)
+ADDITIONAL_DETAIL_FIELDS: List[Tuple[str, str]] = [
+    ("address", "முகவரி / ஊர்"),
+    ("occupation", "வேலை / தொழில்"),
+    ("other_details", "இதர விபரம்"),
+    ("community", "இனம் / குலம்"),
+    ("kuladeivam", "குலதெய்வம்"),
+    ("siblings", "உடன்பிறந்தோர்"),
+    ("property_details", "சொத்து விபரம்"),
+    ("contact", "தொடர்புக்கு"),
+]
+
+
+def _check_tamil_porutham_pair(
+    bride_nak: int,
+    bride_pada: int,
+    groom_nak: int,
+    groom_pada: int,
+) -> bool:
+    """
+    Evaluates core South Indian Tamil Thirumana Porutham eligibility between a
+    bride (nakshatra 0..26, pada 1..4) and groom (nakshatra 0..26, pada 1..4):
+      1. Rajju Porutham (different Rajju group — essential)
+      2. Vedhai Porutham (no mutually obstructive Vedhai pair — essential)
+      3. Yoni Porutham (no enemy animal Yoni pair — essential)
+      4. No 6-8 Shashtashtaka Rasi dosham
+      5. Same-Rasi directional rule: when Bride and Groom share the same Moon
+         sign, Groom's Nakshatra must follow Bride's Nakshatra (never precede)
+      6. Different birth star (same star already shares Rajju)
+    """
+    if bride_nak == groom_nak:
+        return False
+    if _PORUTHAM_RAJJU[bride_nak] == _PORUTHAM_RAJJU[groom_nak]:
+        return False
+    if (bride_nak, groom_nak) in _PORUTHAM_VEDHAI:
+        return False
+    if (_PORUTHAM_YONI[bride_nak], _PORUTHAM_YONI[groom_nak]) in _PORUTHAM_YONI_ENEMIES:
+        return False
+
+    bride_rasi = (bride_nak * 4 + (bride_pada - 1)) // 9
+    groom_rasi = (groom_nak * 4 + (groom_pada - 1)) // 9
+    dist_rasi = ((groom_rasi - bride_rasi) % 12) + 1
+    if dist_rasi in (6, 8):
+        return False
+
+    dist_nak = ((groom_nak - bride_nak) % 27) + 1
+    if bride_rasi == groom_rasi and dist_nak > 13:
+        return False
+
+    return True
+
+
+def calc_porunthum_natchathiram(
+    nak_idx: int,
+    pada: int,
+    gender: str,
+) -> Optional[Dict[str, Any]]:
+    """
+    Calculates matching marriage Nakshatras (பொருந்தும் நட்சத்திரம்) with
+    Pada-level precision for a given birth star, pada (1..4), and gender
+    ('male' or 'female'). Returns None if gender is not specified.
+    """
+    g = (gender or "").strip().lower()
+    if g not in ("male", "female"):
+        return None
+
+    matched_entries: List[str] = []
+    for cand_nak in range(27):
+        ok_padas: List[int] = []
+        for cand_pada in range(1, 5):
+            if g == "male":
+                ok = _check_tamil_porutham_pair(cand_nak, cand_pada, nak_idx, pada)
+            else:
+                ok = _check_tamil_porutham_pair(nak_idx, pada, cand_nak, cand_pada)
+            if ok:
+                ok_padas.append(cand_pada)
+        if len(ok_padas) == 4:
+            matched_entries.append(_PORUTHAM_NAK_LABEL[cand_nak])
+        elif ok_padas:
+            padas_str = " ".join(str(x) for x in ok_padas)
+            matched_entries.append(f"{_PORUTHAM_NAK_LABEL[cand_nak]} பாதம் {padas_str}")
+
+    if not matched_entries:
+        raise AccuracyGuardError("Matchmaking Porutham calculation produced an empty star list")
+
+    return {
+        "gender": g,
+        "gender_ta": "ஆண்" if g == "male" else "பெண்",
+        "stars": matched_entries,
+        "count": len(matched_entries),
+        "text": " , ".join(matched_entries),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Main Public Calculation Entry Point
 # ---------------------------------------------------------------------------
 
@@ -914,11 +1050,13 @@ def compute_jadhagam(
     include_mandi: bool = True,  # Include மாந்தி (மா) in charts & table
     ref_date_str: Optional[str] = None,  # "YYYY-MM-DD" for current Dasa Bukthi
     name: str = "",
+    gender: str = "",            # "male" | "female" | ""
     father_name: str = "",
     mother_name: str = "",
     sub_header: str = "",
     family_note: str = "",
     footer_note: str = "",
+    additional_details: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """
     Computes the complete single-page Tamil Jadhagam data with strict fail-closed
@@ -1271,21 +1409,51 @@ def compute_jadhagam(
     # 11. Vimsottari Dasa & Current Dasa Bukthi
     dasa_info = calc_vimsottari_dasa(moon_lon, b_date, r_date)
 
-    # 12. Numerology & Naming Letters
+    # 12. Numerology, Naming Letters & Matchmaking (பொருந்தும் நட்சத்திரம்)
     numerology = calc_numerology_numbers(b_date)
     naming_letters = NAKSHATRA_LETTERS[moon_g["nakshatra_idx"]]
+    norm_gender = (gender or "").strip().lower()
+    if norm_gender not in ("", "male", "female"):
+        raise AccuracyGuardError(f"Unsupported gender value: {gender}")
+    matchmaking = calc_porunthum_natchathiram(
+        moon_g["nakshatra_idx"], moon_g["pada"], norm_gender
+    )
+
+    # 13. Structured optional bottom additional details (never in the middle)
+    raw_details: Dict[str, str] = {}
+    if isinstance(additional_details, dict):
+        for k, v in additional_details.items():
+            if isinstance(v, str) and v.strip():
+                raw_details[k] = v.strip()
+    # Backward compatibility: route legacy sub_header/family_note to bottom block
+    if sub_header and sub_header.strip() and "address" not in raw_details:
+        raw_details["address"] = sub_header.strip()
+    additional_rows: List[Dict[str, str]] = []
+    for key, label in ADDITIONAL_DETAIL_FIELDS:
+        val = raw_details.get(key, "")
+        if val:
+            additional_rows.append({"key": key, "label": label, "value": val})
+    if family_note and family_note.strip():
+        additional_rows.append({
+            "key": "family_note",
+            "label": "குடும்ப விபரம்",
+            "value": " / ".join(l.strip() for l in family_note.splitlines() if l.strip()),
+        })
 
     return {
         "meta": {
             "generated_date": r_date.strftime("%d/%m/%Y"),
             "ephemeris": "Swiss Ephemeris 3 (NASA JPL DE441)",
             "name": name,
+            "gender": norm_gender,
+            "gender_ta": "ஆண்" if norm_gender == "male" else ("பெண்" if norm_gender == "female" else ""),
             "father_name": father_name,
             "mother_name": mother_name,
             "sub_header": sub_header,
             "family_note": family_note,
             "footer_note": footer_note,
             "place_name": place_name,
+            "additional_details": additional_rows,
         },
         "panchangam": {
             "birth_date": f"{b_date.strftime('%d/%m/%Y')} {civil_weekday_ta}",
@@ -1321,4 +1489,5 @@ def compute_jadhagam(
         "dasa": dasa_info,
         "numerology": numerology,
         "naming_letters": naming_letters,
+        "matchmaking": matchmaking,
     }

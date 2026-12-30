@@ -114,17 +114,42 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
         </tr>
         """)
 
-    sub_header_html = (
-        f'<div class="sub-header">{_esc(m["sub_header"])}</div>'
-        if m.get("sub_header")
-        else ""
-    )
+    # Gender suffix next to Name if provided
+    name_val = m.get("name") or "-"
+    if m.get("gender_ta"):
+        name_display = f"{_esc(name_val)} ({_esc(m['gender_ta'])})" if m.get("name") else _esc(m["gender_ta"])
+    else:
+        name_display = _esc(name_val)
 
-    family_note_html = ""
-    if m.get("family_note"):
-        lines = [line.strip() for line in m["family_note"].splitlines() if line.strip()]
-        joined = "<br/>".join(_esc(l) for l in lines)
-        family_note_html = f'<div class="family-note">{joined}</div>'
+    # Matchmaking (பொருந்தும் நட்சத்திரம்) block at bottom
+    matchmaking = data.get("matchmaking")
+    matchmaking_html = ""
+    if matchmaking and matchmaking.get("text"):
+        matchmaking_html = (
+            '<div class="porutham-box">'
+            '<span class="b-label">பொருந்தும் நட்சத்திரம் :</span> '
+            f'{_esc(matchmaking["text"])}'
+            '</div>'
+        )
+
+    # Structured Optional Additional Details strictly at the bottom (never in middle)
+    additional_rows = m.get("additional_details") or []
+    additional_html = ""
+    if additional_rows:
+        rows_str = []
+        for row in additional_rows:
+            rows_str.append(
+                f'<tr>'
+                f'<td class="add-label">{_esc(row["label"])}</td>'
+                f'<td class="add-colon">:</td>'
+                f'<td class="add-val">{_esc(row["value"])}</td>'
+                f'</tr>'
+            )
+        additional_html = (
+            '<table class="additional-grid">'
+            + "".join(rows_str)
+            + '</table>'
+        )
 
     footer_note_html = ""
     if m.get("footer_note"):
@@ -135,68 +160,159 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     rasi_chart_html = _render_south_indian_chart(rasi_boxes, charts["lagna_rasi_idx"], "ராசி")
     nav_chart_html = _render_south_indian_chart(nav_boxes, charts["lagna_navamsa_idx"], "நவாம்சம்")
 
-    sheet_cls = (
-        "sheet has-notes"
-        if (m.get("sub_header") or m.get("family_note") or m.get("footer_note"))
-        else "sheet"
-    )
+    # Adaptive 1-page A4 density based on bottom content volume
+    extra_weight = len(additional_rows) + (3 if matchmaking_html else 0) + (1 if footer_note_html else 0)
+    if extra_weight >= 7:
+        sheet_cls = "sheet density-dense"
+    elif extra_weight >= 2:
+        sheet_cls = "sheet density-compact"
+    else:
+        sheet_cls = "sheet"
 
     return f"""<!DOCTYPE html>
 <html lang="ta">
 <head>
 <meta charset="UTF-8" />
-<title>ஜாதகம் - {_esc(m.get("name") or p["birth_date"])}</title>
+<title>சுபஜாதகம் - {_esc(m.get("name") or p["birth_date"])}</title>
 <style>
   @page {{
     size: A4 portrait;
-    margin: 9mm 10mm 8mm 10mm;
+    margin: 7mm 8mm 7mm 8mm;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     font-family: "Lohit Tamil", "Noto Sans Tamil", "FreeSans", sans-serif;
     color: #111;
     background: #fff;
-    font-size: 10pt;
-    line-height: 1.44;
+    font-size: 9.6pt;
+    line-height: 1.4;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }}
+  .sheet-outer-border {{
+    border: 1.8px solid #111;
+    padding: 2.5px;
+    width: 100%;
+  }}
   .sheet {{
     width: 100%;
-    min-height: 274mm;
+    min-height: 277mm;
+    border: 0.9px solid #111;
+    padding: 5mm 6mm 4mm 6mm;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
   }}
-  .sheet.has-notes .info-grid td {{
-    padding: 1.7px 2px;
-    font-size: 9.2pt;
+  .sheet.density-compact .info-grid td {{
+    padding: 1.6px 2px;
+    font-size: 9.0pt;
   }}
-  .sheet.has-notes .udayadhi-row {{
-    font-size: 9.2pt;
-    margin-bottom: 4px;
+  .sheet.density-compact .udayadhi-row {{
+    font-size: 9.0pt;
+    margin-bottom: 3px;
   }}
-  .sheet.has-notes .graha-table td {{
-    padding: 2.1px 3px;
-    font-size: 9.1pt;
+  .sheet.density-compact .graha-table td {{
+    padding: 2.0px 3px;
+    font-size: 8.9pt;
   }}
-  .sheet.has-notes .chart-cell {{
-    height: 67px;
+  .sheet.density-compact .chart-cell {{
+    height: 62px;
   }}
-  .sheet.has-notes .bottom-summary {{
-    font-size: 9.2pt;
-    line-height: 1.46;
+  .sheet.density-compact .bottom-summary {{
+    font-size: 9.0pt;
+    line-height: 1.42;
   }}
-  .sheet.has-notes .subham {{
-    margin-top: 4px;
-    padding-bottom: 3px;
+  .sheet.density-compact .porutham-box {{
+    font-size: 8.8pt;
+    line-height: 1.38;
+  }}
+  .sheet.density-dense {{
+    padding: 3.5mm 5.5mm 3mm 5.5mm;
+  }}
+  .sheet.density-dense .sloka-block {{
+    margin-bottom: 2px;
+  }}
+  .sheet.density-dense .sloka-om {{
+    font-size: 10.2pt;
+  }}
+  .sheet.density-dense .sloka-line {{
+    font-size: 8.8pt;
+    line-height: 1.28;
+  }}
+  .sheet.density-dense .info-grid {{
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }}
+  .sheet.density-dense .info-grid td {{
+    padding: 1.0px 2px;
+    font-size: 8.4pt;
+    line-height: 1.28;
+  }}
+  .sheet.density-dense .udayadhi-row {{
+    font-size: 8.4pt;
+    margin-bottom: 2px;
+  }}
+  .sheet.density-dense .section-title {{
+    font-size: 9.6pt;
+    margin: 1px 0 3px 0;
+  }}
+  .sheet.density-dense .graha-table {{
+    margin-bottom: 3px;
+  }}
+  .sheet.density-dense .graha-table th {{
+    font-size: 8.4pt;
+    padding: 2.2px 3px;
+  }}
+  .sheet.density-dense .graha-table td {{
+    padding: 1.2px 3px;
+    font-size: 8.3pt;
+    line-height: 1.26;
+  }}
+  .sheet.density-dense .charts-wrap {{
+    margin: 3px 0 4px 0;
+  }}
+  .sheet.density-dense .chart-cell {{
+    height: 49px;
+    padding: 3px 4px;
+  }}
+  .sheet.density-dense .cell-planets {{
+    font-size: 8.5pt;
+    line-height: 1.28;
+  }}
+  .sheet.density-dense .chart-center {{
+    font-size: 11.2pt;
+  }}
+  .sheet.density-dense .bottom-summary {{
+    margin-top: 2px;
+    font-size: 8.4pt;
+    line-height: 1.34;
+  }}
+  .sheet.density-dense .porutham-box {{
+    margin-top: 3px;
+    padding-top: 3px;
+    font-size: 8.2pt;
+    line-height: 1.32;
+  }}
+  .sheet.density-dense .additional-grid {{
+    margin-top: 3px;
+    padding-top: 3px;
+  }}
+  .sheet.density-dense .additional-grid td {{
+    padding: 0.9px 2px;
+    font-size: 8.3pt;
+    line-height: 1.28;
+  }}
+  .sheet.density-dense .subham {{
+    margin-top: 3px;
+    padding-bottom: 2px;
+    font-size: 9pt;
   }}
   .top-date {{
     position: absolute;
-    top: 0;
-    right: 0;
-    font-size: 9.2pt;
+    top: 4mm;
+    right: 6mm;
+    font-size: 8.8pt;
     color: #333;
   }}
   .sloka-block {{
@@ -205,20 +321,14 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     padding-top: 1px;
   }}
   .sloka-om {{
-    font-size: 11.2pt;
+    font-size: 11pt;
     font-weight: 700;
     margin-bottom: 1px;
   }}
   .sloka-line {{
-    font-size: 9.6pt;
+    font-size: 9.4pt;
     font-weight: 600;
-    line-height: 1.38;
-  }}
-  .sub-header {{
-    text-align: center;
-    font-size: 9.6pt;
-    font-weight: 700;
-    margin-top: 2px;
+    line-height: 1.35;
   }}
   .info-grid {{
     width: 100%;
@@ -227,12 +337,12 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     margin-bottom: 4px;
   }}
   .info-grid td {{
-    padding: 2.2px 2px;
+    padding: 2.0px 2px;
     vertical-align: top;
-    font-size: 9.5pt;
+    font-size: 9.3pt;
   }}
   .info-label {{
-    width: 17.5%;
+    width: 18%;
     font-weight: 600;
     white-space: nowrap;
   }}
@@ -241,32 +351,33 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     text-align: center;
   }}
   .info-val {{
-    width: 31%;
+    width: 30.5%;
   }}
   .info-label-r {{
-    width: 17.5%;
+    width: 18%;
     font-weight: 600;
     white-space: nowrap;
-    padding-left: 10px !important;
+    padding-left: 8px !important;
   }}
   .info-val-r {{
-    width: 31%;
+    width: 30.5%;
   }}
   .udayadhi-row {{
-    font-size: 9.5pt;
+    font-size: 9.3pt;
     margin-top: 1px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }}
   .udayadhi-row .u-label {{
     display: inline-block;
-    width: 17.5%;
+    width: 18%;
     font-weight: 600;
+    white-space: nowrap;
   }}
   .section-title {{
     text-align: center;
-    font-size: 10.8pt;
+    font-size: 10.4pt;
     font-weight: 700;
-    margin: 2px 0 5px 0;
+    margin: 2px 0 4px 0;
   }}
   .graha-table {{
     width: 100%;
@@ -274,19 +385,19 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     margin-bottom: 6px;
   }}
   .graha-table th {{
-    font-size: 9.4pt;
+    font-size: 9.2pt;
     font-weight: 700;
     text-align: left;
-    padding: 3.5px 3px;
-    border-top: 1.3px solid #111;
-    border-bottom: 1.3px solid #111;
+    padding: 3.2px 3px;
+    border-top: 1.2px solid #111;
+    border-bottom: 1.2px solid #111;
   }}
   .graha-table th.center, .graha-table td.g-pada {{
     text-align: center;
   }}
   .graha-table td {{
-    font-size: 9.4pt;
-    padding: 2.6px 3px;
+    font-size: 9.2pt;
+    padding: 2.3px 3px;
     vertical-align: middle;
   }}
   .g-name {{ width: 14.5%; white-space: nowrap; }}
@@ -294,51 +405,47 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
   .g-nak {{ width: 14%; white-space: nowrap; }}
   .g-pada {{ width: 5.5%; }}
   .g-gap {{ width: 5%; border: none !important; }}
-  .retro {{ font-size: 8.5pt; font-weight: 700; margin-left: 2px; }}
+  .retro {{ font-size: 8.3pt; font-weight: 700; margin-left: 2px; }}
 
-  .family-note {{
-    text-align: center;
-    font-size: 9.2pt;
-    font-weight: 600;
-    line-height: 1.42;
-    margin: 4px 0 6px 0;
-  }}
-
+  /* Equal-size South Indian Rasi & Navamsam Charts */
   .charts-wrap {{
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    margin: 6px 0 8px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    gap: 14px;
+    margin: 6px 0 7px 0;
   }}
   .chart-box {{
-    flex: 1;
+    display: flex;
+    width: 100%;
   }}
   .si-chart {{
     width: 100%;
+    height: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    border: 1.6px solid #111;
+    border: 1.5px solid #111;
   }}
   .chart-cell {{
     width: 25%;
-    height: 75px;
-    border: 1.2px solid #111;
+    height: 70px;
+    border: 1.1px solid #111;
     vertical-align: top;
-    padding: 5px 6px;
+    padding: 4px 5px;
     position: relative;
   }}
   .chart-center {{
-    border: 1.2px solid #111;
+    border: 1.1px solid #111;
     text-align: center;
     vertical-align: middle;
-    font-size: 13pt;
+    font-size: 12.5pt;
     font-weight: 700;
   }}
   .cell-planets {{
-    font-size: 9.8pt;
+    font-size: 9.4pt;
     font-weight: 600;
-    line-height: 1.46;
-    word-spacing: 4px;
+    line-height: 1.4;
+    word-spacing: 3px;
   }}
   .p-lagna {{
     font-weight: 700;
@@ -347,54 +454,88 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
     position: absolute;
     top: 0;
     left: 0;
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
     background: linear-gradient(
       to top left,
-      transparent calc(50% - 1.6px),
-      #111 calc(50% - 1.6px),
-      #111 calc(50% - 0.5px),
-      transparent calc(50% - 0.5px),
-      transparent calc(50% + 1.6px),
-      #111 calc(50% + 1.6px),
-      #111 calc(50% + 2.7px),
-      transparent calc(50% + 2.7px)
+      transparent calc(50% - 1.5px),
+      #111 calc(50% - 1.5px),
+      #111 calc(50% - 0.4px),
+      transparent calc(50% - 0.4px),
+      transparent calc(50% + 1.5px),
+      #111 calc(50% + 1.5px),
+      #111 calc(50% + 2.6px),
+      transparent calc(50% + 2.6px)
     );
   }}
   .chart-cell.has-lagna .cell-planets {{
-    padding-top: 4px;
-    padding-left: 7px;
+    padding-top: 3px;
+    padding-left: 6px;
   }}
 
   .bottom-summary {{
-    margin-top: 4px;
-    font-size: 9.5pt;
-    line-height: 1.56;
+    margin-top: 3px;
+    font-size: 9.3pt;
+    line-height: 1.52;
   }}
   .bottom-summary .b-row {{
     margin-bottom: 1.5px;
   }}
-  .bottom-summary .b-label {{
+  .b-label {{
     font-weight: 700;
+  }}
+  .porutham-box {{
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px solid #333;
+    font-size: 9.1pt;
+    line-height: 1.44;
+  }}
+  .additional-grid {{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px solid #333;
+  }}
+  .additional-grid td {{
+    padding: 1.5px 2px;
+    vertical-align: top;
+    font-size: 9.0pt;
+    line-height: 1.38;
+  }}
+  .add-label {{
+    width: 22%;
+    font-weight: 700;
+    white-space: nowrap;
+  }}
+  .add-colon {{
+    width: 2%;
+    text-align: center;
+    font-weight: 700;
+  }}
+  .add-val {{
+    width: 76%;
   }}
   .subham {{
     text-align: center;
-    font-size: 10pt;
+    font-size: 9.8pt;
     font-weight: 700;
     margin-top: 5px;
-    padding-bottom: 4px;
-    border-bottom: 1.2px solid #111;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #111;
   }}
   .custom-footer {{
     text-align: center;
-    font-size: 8.6pt;
-    margin-top: 4px;
-    line-height: 1.38;
+    font-size: 8.4pt;
+    margin-top: 3px;
+    line-height: 1.34;
     color: #222;
   }}
 </style>
 </head>
 <body>
+  <div class="sheet-outer-border">
   <div class="{sheet_cls}">
     <div class="top-date">{_esc(m["generated_date"])}</div>
 
@@ -402,12 +543,11 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
       <div class="sloka-om">ஓம் நமச்சிவாய</div>
       <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
       <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
-      {sub_header_html}
     </div>
 
     <table class="info-grid">
       <tr>
-        <td class="info-label">பெயர்</td><td class="info-colon">:</td><td class="info-val"><strong>{_esc(m.get("name") or "-")}</strong></td>
+        <td class="info-label">பெயர்</td><td class="info-colon">:</td><td class="info-val"><strong>{name_display}</strong></td>
         <td class="info-label-r">பிறந்த ஊர்</td><td class="info-colon">:</td><td class="info-val-r">{_esc(p["place"])}</td>
       </tr>
       <tr>
@@ -476,8 +616,6 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
       </tbody>
     </table>
 
-    {family_note_html}
-
     <div class="charts-wrap">
       <div class="chart-box">{rasi_chart_html}</div>
       <div class="chart-box">{nav_chart_html}</div>
@@ -491,8 +629,12 @@ def render_jadhagam_print_html(data: Dict[str, Any]) -> str:
       <div class="b-row"><span class="b-label">நட்சத்திரப்படி பெயரின் முதல் எழுத்து :</span> {_esc(data["naming_letters"])}</div>
     </div>
 
+    {matchmaking_html}
+    {additional_html}
+
     <div class="subham">சுபம்</div>
     {footer_note_html}
+  </div>
   </div>
 </body>
 </html>

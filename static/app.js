@@ -1,6 +1,18 @@
 (() => {
   const form = document.getElementById('jadhagam-form');
+
+  // Custom Day/Month/Year date controls (no stuck browser calendar popups)
+  const birthDayEl = document.getElementById('birth-day');
+  const birthMonthEl = document.getElementById('birth-month');
+  const birthYearEl = document.getElementById('birth-year');
   const birthDateEl = document.getElementById('birth-date');
+
+  const refDayEl = document.getElementById('ref-day');
+  const refMonthEl = document.getElementById('ref-month');
+  const refYearEl = document.getElementById('ref-year');
+  const refDateInputEl = document.getElementById('ref-date-input');
+  const btnRefToday = document.getElementById('btn-ref-today');
+
   const birthTimeEl = document.getElementById('birth-time');
   const placeInputEl = document.getElementById('place-input');
   const placeDropdownEl = document.getElementById('place-dropdown');
@@ -12,12 +24,23 @@
   const tzInputEl = document.getElementById('tz-input');
 
   const nameInputEl = document.getElementById('name-input');
+  const genderRadios = Array.from(document.querySelectorAll('input[name="gender"]'));
   const fatherInputEl = document.getElementById('father-input');
   const motherInputEl = document.getElementById('mother-input');
-  const subHeaderInputEl = document.getElementById('sub-header-input');
-  const familyNoteInputEl = document.getElementById('family-note-input');
+
+  // Separate optional bottom additional details inputs
+  const DETAIL_INPUTS = [
+    { key: 'address', label: 'முகவரி / ஊர்', el: document.getElementById('detail-address') },
+    { key: 'occupation', label: 'வேலை / தொழில்', el: document.getElementById('detail-occupation') },
+    { key: 'other_details', label: 'இதர விபரம்', el: document.getElementById('detail-other') },
+    { key: 'community', label: 'இனம் / குலம்', el: document.getElementById('detail-community') },
+    { key: 'kuladeivam', label: 'குலதெய்வம்', el: document.getElementById('detail-kuladeivam') },
+    { key: 'siblings', label: 'உடன்பிறந்தோர்', el: document.getElementById('detail-siblings') },
+    { key: 'property_details', label: 'சொத்து விபரம்', el: document.getElementById('detail-property') },
+    { key: 'contact', label: 'தொடர்புக்கு', el: document.getElementById('detail-contact') },
+  ];
+
   const footerNoteInputEl = document.getElementById('footer-note-input');
-  const refDateInputEl = document.getElementById('ref-date-input');
   const ayanamsaSelectEl = document.getElementById('ayanamsa-select');
   const nodeSelectEl = document.getElementById('node-select');
   const sunriseSelectEl = document.getElementById('sunrise-select');
@@ -33,13 +56,113 @@
   const dasaModalBody = document.getElementById('dasa-modal-body');
   const statusBanner = document.getElementById('status-banner');
 
+  const accuracyAlertBox = document.getElementById('accuracy-alert-box');
+  const accuracyAlertTa = document.getElementById('accuracy-alert-ta');
+  const accuracyAlertEn = document.getElementById('accuracy-alert-en');
+  const accuracyAlertReason = document.getElementById('accuracy-alert-reason');
+  const accuracyBugLink = document.getElementById('accuracy-bug-link');
+  const jadhagamSheetEl = document.getElementById('jadhagam-sheet');
+  const sheetScaleOuter = document.getElementById('sheet-scale-outer');
+  const previewToolbar = document.getElementById('preview-toolbar');
+  const previewColumn = document.querySelector('.preview-column');
+  const btnZoomToggle = document.getElementById('btn-zoom-toggle');
+  const btnWhatsapp = document.getElementById('btn-whatsapp');
+  const btnWhatsappMobile = document.getElementById('btn-whatsapp-mobile');
+
   let lastData = null;
   let searchTimer = null;
+  let autoCalcTimer = null;
+  let calcSeq = 0;
+  let isSheetZoomed = false;
 
-  // Default reference date to today (user's local calendar date)
+  // User's local calendar date
   const _now = new Date();
   const todayIso = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
-  refDateInputEl.value = todayIso;
+
+  function daysInMonth(year, month) {
+    const y = Number.isInteger(year) && year >= 1201 && year <= 2399 ? year : 2000;
+    const m = Math.min(12, Math.max(1, month || 1));
+    return new Date(y, m, 0).getDate();
+  }
+
+  function populateDaySelect(dayEl, maxDays, selectedDay) {
+    const clamped = Math.min(maxDays, Math.max(1, selectedDay || 1));
+    const currentCount = dayEl.options.length;
+    if (currentCount !== maxDays) {
+      dayEl.innerHTML = '';
+      for (let d = 1; d <= maxDays; d++) {
+        const opt = document.createElement('option');
+        opt.value = String(d).padStart(2, '0');
+        opt.textContent = String(d).padStart(2, '0');
+        dayEl.appendChild(opt);
+      }
+    }
+    dayEl.value = String(clamped).padStart(2, '0');
+  }
+
+  function setDatePartsFromIso(dayEl, monthEl, yearEl, hiddenEl, isoStr) {
+    const parts = String(isoStr || '').split('-');
+    if (parts.length !== 3) return;
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    const d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) return;
+    yearEl.value = String(y);
+    monthEl.value = String(m).padStart(2, '0');
+    populateDaySelect(dayEl, daysInMonth(y, m), d);
+    hiddenEl.value = `${String(y).padStart(4, '0')}-${monthEl.value}-${dayEl.value}`;
+  }
+
+  function syncDateParts(dayEl, monthEl, yearEl, hiddenEl) {
+    const rawYear = yearEl.value.trim();
+    const y = parseInt(rawYear, 10);
+    const m = parseInt(monthEl.value, 10) || 1;
+    const curD = parseInt(dayEl.value, 10) || 1;
+    const maxD = daysInMonth(y, m);
+    populateDaySelect(dayEl, maxD, curD);
+    if (/^\d{4}$/.test(rawYear) && y >= 1201 && y <= 2399) {
+      hiddenEl.value = `${rawYear}-${monthEl.value}-${dayEl.value}`;
+      return true;
+    }
+    return false;
+  }
+
+  function wireDateParts(dayEl, monthEl, yearEl, hiddenEl, initialIso) {
+    setDatePartsFromIso(dayEl, monthEl, yearEl, hiddenEl, initialIso);
+    dayEl.addEventListener('change', () => {
+      if (syncDateParts(dayEl, monthEl, yearEl, hiddenEl)) scheduleAutoCalc(0);
+    });
+    monthEl.addEventListener('change', () => {
+      if (syncDateParts(dayEl, monthEl, yearEl, hiddenEl)) scheduleAutoCalc(0);
+    });
+    yearEl.addEventListener('input', () => {
+      if (syncDateParts(dayEl, monthEl, yearEl, hiddenEl)) scheduleAutoCalc(240);
+    });
+    yearEl.addEventListener('change', () => {
+      if (syncDateParts(dayEl, monthEl, yearEl, hiddenEl)) scheduleAutoCalc(0);
+    });
+  }
+
+  wireDateParts(birthDayEl, birthMonthEl, birthYearEl, birthDateEl, '2000-01-15');
+  wireDateParts(refDayEl, refMonthEl, refYearEl, refDateInputEl, todayIso);
+
+  if (btnRefToday) {
+    btnRefToday.addEventListener('click', () => {
+      setDatePartsFromIso(refDayEl, refMonthEl, refYearEl, refDateInputEl, todayIso);
+      scheduleAutoCalc(0);
+    });
+  }
+
+  function getSelectedGender() {
+    const checked = genderRadios.find((r) => r.checked);
+    return checked ? checked.value : '';
+  }
+
+  function setSelectedGender(val) {
+    genderRadios.forEach((r) => {
+      r.checked = r.value === val;
+    });
+  }
 
   function setStatus(msg, type = '') {
     if (!msg) {
@@ -49,6 +172,14 @@
     }
     statusBanner.className = `status-banner ${type}`;
     statusBanner.textContent = msg;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function updateCoordsSummary() {
@@ -62,18 +193,20 @@
     }
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function getAdditionalRowsFromForm() {
+    return DETAIL_INPUTS
+      .map((item) => ({
+        key: item.key,
+        label: item.label,
+        value: item.el ? item.el.value.trim() : '',
+      }))
+      .filter((row) => row.value.length > 0);
   }
 
   function buildPayload() {
     let timeVal = birthTimeEl.value.trim();
     if (timeVal.length === 5) timeVal += ':00';
-    return {
+    const payload = {
       birth_date: birthDateEl.value,
       birth_time: timeVal,
       lat: parseFloat(latInputEl.value),
@@ -86,12 +219,96 @@
       include_mandi: includeMandiEl.checked,
       ref_date: refDateInputEl.value || null,
       name: nameInputEl.value.trim(),
+      gender: getSelectedGender(),
       father_name: fatherInputEl.value.trim(),
       mother_name: motherInputEl.value.trim(),
-      sub_header: subHeaderInputEl.value.trim(),
-      family_note: familyNoteInputEl.value.trim(),
       footer_note: footerNoteInputEl.value.trim(),
     };
+    DETAIL_INPUTS.forEach((item) => {
+      payload[item.key] = item.el ? item.el.value.trim() : '';
+    });
+    return payload;
+  }
+
+  function applySheetDensity(additionalCount, hasPorutham, hasFooter) {
+    const sheetInner = document.querySelector('#jadhagam-sheet .sheet-inner');
+    if (!sheetInner) return;
+    const extraWeight = additionalCount + (hasPorutham ? 3 : 0) + (hasFooter ? 1 : 0);
+    sheetInner.classList.remove('density-compact', 'density-dense');
+    if (extraWeight >= 7) {
+      sheetInner.classList.add('density-dense');
+    } else if (extraWeight >= 2) {
+      sheetInner.classList.add('density-compact');
+    }
+  }
+
+  function renderAdditionalDetailsDom(rows) {
+    const grid = document.getElementById('out-additional-grid');
+    const tbody = document.getElementById('out-additional-tbody');
+    if (!grid || !tbody) return;
+    if (rows && rows.length > 0) {
+      tbody.innerHTML = rows
+        .map(
+          (row) => `
+          <tr>
+            <td class="add-label">${escapeHtml(row.label)}</td>
+            <td class="add-colon">:</td>
+            <td class="add-val">${escapeHtml(row.value)}</td>
+          </tr>
+        `
+        )
+        .join('');
+      grid.style.display = 'table';
+    } else {
+      tbody.innerHTML = '';
+      grid.style.display = 'none';
+    }
+  }
+
+  function renderFooterDom(footerText) {
+    const footOut = document.getElementById('out-footer-note');
+    if (!footOut) return false;
+    if (footerText) {
+      footOut.innerHTML = footerText
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map(escapeHtml)
+        .join('<br/>');
+      footOut.style.display = 'block';
+      return true;
+    }
+    footOut.style.display = 'none';
+    return false;
+  }
+
+  // Instant 0ms live preview update for pure text/display fields (zero extra API calls)
+  function syncDisplayFieldsLive() {
+    if (!lastData) return;
+    const nameVal = nameInputEl.value.trim();
+    const gender = getSelectedGender();
+    const genderTa = gender === 'male' ? 'ஆண்' : gender === 'female' ? 'பெண்' : '';
+    const nameDisplay = nameVal
+      ? (genderTa ? `${nameVal} (${genderTa})` : nameVal)
+      : (genderTa || '-');
+
+    document.getElementById('out-name').textContent = nameDisplay;
+    document.getElementById('out-father').textContent = fatherInputEl.value.trim() || '-';
+    document.getElementById('out-mother').textContent = motherInputEl.value.trim() || '-';
+
+    const rows = getAdditionalRowsFromForm();
+    renderAdditionalDetailsDom(rows);
+    const hasFooter = renderFooterDom(footerNoteInputEl.value.trim());
+    const hasPorutham = Boolean(lastData.matchmaking && lastData.matchmaking.text);
+
+    lastData.meta.name = nameVal;
+    lastData.meta.father_name = fatherInputEl.value.trim();
+    lastData.meta.mother_name = motherInputEl.value.trim();
+    lastData.meta.footer_note = footerNoteInputEl.value.trim();
+    lastData.meta.additional_details = rows;
+
+    applySheetDensity(rows.length, hasPorutham, hasFooter);
+    requestAnimationFrame(updateSheetScale);
   }
 
   function renderSouthIndianChart(boxes, lagnaIdx, title) {
@@ -134,8 +351,12 @@
     const m = data.meta;
     const p = data.panchangam;
 
+    const nameDisplay = m.name
+      ? (m.gender_ta ? `${m.name} (${m.gender_ta})` : m.name)
+      : (m.gender_ta || '-');
+
     document.getElementById('out-gen-date').textContent = m.generated_date;
-    document.getElementById('out-name').textContent = m.name || '-';
+    document.getElementById('out-name').textContent = nameDisplay;
     document.getElementById('out-father').textContent = m.father_name || '-';
     document.getElementById('out-mother').textContent = m.mother_name || '-';
     document.getElementById('out-place').textContent = p.place;
@@ -160,15 +381,7 @@
     document.getElementById('out-ayanam').textContent = p.ayanam;
     document.getElementById('out-tz').textContent = p.timezone;
 
-    const subHeaderOut = document.getElementById('out-sub-header');
-    if (m.sub_header) {
-      subHeaderOut.textContent = m.sub_header;
-      subHeaderOut.style.display = 'block';
-    } else {
-      subHeaderOut.style.display = 'none';
-    }
-
-    // Graha Spudam 5x2 table
+    // Graha Spudam 5x2 table (+ optional Mandi row)
     const tbody = document.getElementById('out-graha-tbody');
     const grahas = data.grahas;
     let rowsHtml = '';
@@ -206,21 +419,7 @@
     }
     tbody.innerHTML = rowsHtml;
 
-    // Optional Family Note
-    const famOut = document.getElementById('out-family-note');
-    if (m.family_note) {
-      famOut.innerHTML = m.family_note
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map(escapeHtml)
-        .join('<br/>');
-      famOut.style.display = 'block';
-    } else {
-      famOut.style.display = 'none';
-    }
-
-    // Charts
+    // Equal-size Rasi & Navamsam Charts
     document.getElementById('rasi-chart-container').innerHTML = renderSouthIndianChart(
       data.charts.rasi,
       data.charts.lagna_rasi_idx,
@@ -239,25 +438,25 @@
     document.getElementById('out-numerology').textContent = data.numerology.text;
     document.getElementById('out-letters').textContent = data.naming_letters;
 
-    // Optional Footer
-    const footOut = document.getElementById('out-footer-note');
-    if (m.footer_note) {
-      footOut.innerHTML = m.footer_note
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map(escapeHtml)
-        .join('<br/>');
-      footOut.style.display = 'block';
-    } else {
-      footOut.style.display = 'none';
+    // Matchmaking (பொருந்தும் நட்சத்திரம்)
+    const poruthamBox = document.getElementById('out-porutham-box');
+    const poruthamText = document.getElementById('out-porutham');
+    const hasPorutham = Boolean(data.matchmaking && data.matchmaking.text);
+    if (poruthamBox && poruthamText) {
+      if (hasPorutham) {
+        poruthamText.textContent = data.matchmaking.text;
+        poruthamBox.style.display = 'block';
+      } else {
+        poruthamText.textContent = '';
+        poruthamBox.style.display = 'none';
+      }
     }
 
-    const sheetInner = document.querySelector('#jadhagam-sheet .sheet-inner');
-    if (sheetInner) {
-      const hasNotes = Boolean(m.sub_header || m.family_note || m.footer_note);
-      sheetInner.classList.toggle('has-notes', hasNotes);
-    }
+    // Bottom Structured Additional Details
+    const addRows = m.additional_details || [];
+    renderAdditionalDetailsDom(addRows);
+    const hasFooter = renderFooterDom(m.footer_note || '');
+    applySheetDensity(addRows.length, hasPorutham, hasFooter);
 
     renderDasaModal(data.dasa);
   }
@@ -291,21 +490,6 @@
       })
       .join('');
   }
-
-  const accuracyAlertBox = document.getElementById('accuracy-alert-box');
-  const accuracyAlertTa = document.getElementById('accuracy-alert-ta');
-  const accuracyAlertEn = document.getElementById('accuracy-alert-en');
-  const accuracyAlertReason = document.getElementById('accuracy-alert-reason');
-  const accuracyBugLink = document.getElementById('accuracy-bug-link');
-  const jadhagamSheetEl = document.getElementById('jadhagam-sheet');
-  const sheetScaleOuter = document.getElementById('sheet-scale-outer');
-  const previewToolbar = document.getElementById('preview-toolbar');
-  const previewColumn = document.querySelector('.preview-column');
-  const btnZoomToggle = document.getElementById('btn-zoom-toggle');
-  const btnWhatsapp = document.getElementById('btn-whatsapp');
-  const btnWhatsappMobile = document.getElementById('btn-whatsapp-mobile');
-
-  let isSheetZoomed = false;
 
   function updateSheetScale() {
     if (!sheetScaleOuter || !jadhagamSheetEl || !previewColumn) return;
@@ -386,17 +570,31 @@
     if (btnWhatsappMobile) btnWhatsappMobile.disabled = false;
   }
 
+  function scheduleAutoCalc(delayMs = 180) {
+    clearTimeout(autoCalcTimer);
+    if (delayMs <= 0) {
+      calculateJadhagam(false);
+    } else {
+      autoCalcTimer = setTimeout(() => calculateJadhagam(false), delayMs);
+    }
+  }
+
   async function calculateJadhagam(scrollToSheet = false) {
+    const reqSeq = ++calcSeq;
     setStatus('');
     btnGenerate.disabled = true;
     btnGenerate.textContent = 'கணக்கிடுகிறது...';
     try {
       const payload = buildPayload();
+      if (!payload.birth_date || !payload.birth_time || isNaN(payload.lat) || isNaN(payload.lon)) {
+        return;
+      }
       const resp = await fetch('/api/jadhagam', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      if (reqSeq !== calcSeq) return; // Discard stale out-of-order response
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
         if (resp.status === 429 || err.error_type === 'RATE_LIMITED') {
@@ -414,6 +612,7 @@
         throw new Error(err.detail || `Server error (${resp.status})`);
       }
       const data = await resp.json();
+      if (reqSeq !== calcSeq) return;
       clearAccuracyAlert();
       renderJadhagam(data);
       requestAnimationFrame(updateSheetScale);
@@ -422,16 +621,36 @@
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     } catch (err) {
+      if (reqSeq !== calcSeq) return;
       showAccuracyAlert({
         detail: err.message || 'Calculation stopped due to an unexpected error. Please contact an administrator or open a bug report.',
         reason: err.message || 'Network or unexpected failure',
       });
       setStatus(err.message || 'Calculation halted', 'error');
     } finally {
-      btnGenerate.disabled = false;
-      btnGenerate.textContent = 'ஜாதகம் உருவாக்கு (Generate Jadhagam)';
+      if (reqSeq === calcSeq) {
+        btnGenerate.disabled = false;
+        btnGenerate.textContent = 'ஜாதகம் உருவாக்கு (Generate Jadhagam)';
+      }
     }
   }
+
+  // Wire consistent live auto-updates on ALL calculation controls
+  birthTimeEl.addEventListener('change', () => scheduleAutoCalc(0));
+  birthTimeEl.addEventListener('input', () => scheduleAutoCalc(240));
+  ayanamsaSelectEl.addEventListener('change', () => scheduleAutoCalc(0));
+  nodeSelectEl.addEventListener('change', () => scheduleAutoCalc(0));
+  sunriseSelectEl.addEventListener('change', () => scheduleAutoCalc(0));
+  includeMandiEl.addEventListener('change', () => scheduleAutoCalc(0));
+  genderRadios.forEach((r) => r.addEventListener('change', () => scheduleAutoCalc(0)));
+
+  // Wire instant 0ms live updates on ALL text / optional detail fields
+  [nameInputEl, fatherInputEl, motherInputEl, footerNoteInputEl].forEach((el) => {
+    if (el) el.addEventListener('input', syncDisplayFieldsLive);
+  });
+  DETAIL_INPUTS.forEach((item) => {
+    if (item.el) item.el.addEventListener('input', syncDisplayFieldsLive);
+  });
 
   // Place Search Autocomplete
   async function fetchPlaces(q) {
@@ -467,7 +686,7 @@
           tzInputEl.value = pl.tz;
           updateCoordsSummary();
           placeDropdownEl.classList.remove('open');
-          calculateJadhagam(false);
+          scheduleAutoCalc(0);
         });
       });
       placeDropdownEl.classList.add('open');
@@ -479,6 +698,9 @@
   placeInputEl.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => fetchPlaces(placeInputEl.value), 180);
+    if (lastData && placeInputEl.value.trim()) {
+      document.getElementById('out-place').textContent = placeInputEl.value.trim();
+    }
   });
 
   placeInputEl.addEventListener('focus', () => {
@@ -507,33 +729,43 @@
         }
       } catch (_) {}
       updateCoordsSummary();
+      scheduleAutoCalc(0);
     }
   }
 
   latInputEl.addEventListener('change', onManualCoordsChange);
   lonInputEl.addEventListener('change', onManualCoordsChange);
-  tzInputEl.addEventListener('change', updateCoordsSummary);
+  tzInputEl.addEventListener('change', () => {
+    updateCoordsSummary();
+    scheduleAutoCalc(0);
+  });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    syncDateParts(birthDayEl, birthMonthEl, birthYearEl, birthDateEl);
+    syncDateParts(refDayEl, refMonthEl, refYearEl, refDateInputEl);
     calculateJadhagam(true);
   });
 
-  // Load Neutral Demo Preset (Synthetic Example)
+  // Load Neutral Demo Preset (Synthetic Example with authentic Tamil names)
   btnSample.addEventListener('click', () => {
-    birthDateEl.value = '2000-01-15';
+    setDatePartsFromIso(birthDayEl, birthMonthEl, birthYearEl, birthDateEl, '2000-01-15');
     birthTimeEl.value = '09:30:00';
     placeInputEl.value = 'Chennai, T.N., India';
     latInputEl.value = '13.0827';
     lonInputEl.value = '80.2707';
     tzInputEl.value = 'Asia/Kolkata';
-    nameInputEl.value = 'அருண் குமார்';
-    fatherInputEl.value = 'சுந்தர்ராஜன்';
-    motherInputEl.value = 'கவிதா';
-    subHeaderInputEl.value = '';
-    familyNoteInputEl.value = '';
-    footerNoteInputEl.value = 'திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
-    refDateInputEl.value = todayIso;
+    nameInputEl.value = 'தமிழ்ச்செல்வன்';
+    setSelectedGender('male');
+    fatherInputEl.value = 'இளங்கோவன்';
+    motherInputEl.value = 'மலர்விழி';
+    DETAIL_INPUTS.forEach((item) => {
+      if (item.el) item.el.value = '';
+    });
+    const addrItem = DETAIL_INPUTS.find((i) => i.key === 'address');
+    if (addrItem && addrItem.el) addrItem.el.value = 'அண்ணா நகர், சென்னை';
+    footerNoteInputEl.value = 'சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்';
+    setDatePartsFromIso(refDayEl, refMonthEl, refYearEl, refDateInputEl, todayIso);
     ayanamsaSelectEl.value = 'lahiri';
     nodeSelectEl.value = 'mean';
     sunriseSelectEl.value = 'center';
@@ -561,7 +793,7 @@
       throw new Error(err.detail || 'PDF export failed');
     }
     const blob = await resp.blob();
-    return { blob, filename: `jadhagam_${payload.birth_date}.pdf` };
+    return { blob, filename: `subajadhagam_${payload.birth_date}.pdf` };
   }
 
   function triggerBlobDownload(blob, filename) {
@@ -580,8 +812,8 @@
     const p = data.panchangam;
     const lines = [
       'ஓம் நமச்சிவாய',
-      '*தமிழ் ஒரு பக்க ஜாதகம் (திருக்கணிதம்)*',
-      m.name ? `பெயர்: ${m.name}` : '',
+      '*சுபஜாதகம் (தமிழ் ஒரு பக்க ஜாதகம்)*',
+      m.name ? `பெயர்: ${m.name}${m.gender_ta ? ` (${m.gender_ta})` : ''}` : '',
       `பிறந்த தேதி: ${p.birth_date}`,
       `தமிழ் தேதி: ${p.tamil_date}`,
       `பிறந்த நேரம்: ${p.birth_time}`,
@@ -623,17 +855,14 @@
       const { blob, filename } = await fetchPdfBlob();
       const pdfFile = new File([blob], filename, { type: 'application/pdf' });
 
-      // Prefer native OS Share Sheet with PDF file attachment (Android Chrome & iOS Safari)
       if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
         await navigator.share({
           files: [pdfFile],
-          title: 'தமிழ் ஒரு பக்க ஜாதகம்',
+          title: 'சுபஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம்',
           text: summary,
         });
         setStatus('Shared Jadhagam A4 PDF.', 'info');
       } else {
-        // Fallback for desktop / browsers without Web Share file support:
-        // Download the 1-page A4 PDF and open WhatsApp with the Tamil summary text
         triggerBlobDownload(blob, filename);
         const waUrl = `https://wa.me/?text=${encodeURIComponent(summary)}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');

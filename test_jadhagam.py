@@ -310,6 +310,74 @@ def test_security_and_rate_limits():
     print("[PASS] Configurable rate limits, proxy IP extraction, and security config")
 
 
+def test_matchmaking_and_bottom_details_pdf():
+    """Verify Tamil Thirumana Porutham (பொருந்தும் நட்சத்திரம்) across all 216 combos & full bottom details 1-page PDF."""
+    from astro_engine import calc_porunthum_natchathiram
+
+    # 1. Exhaustive sweep of all 27 stars x 4 padas x 2 genders = 216 cases
+    for nak in range(27):
+        for pada in range(1, 5):
+            for gender in ("male", "female"):
+                pm = calc_porunthum_natchathiram(nak, pada, gender)
+                assert pm is not None and pm["count"] >= 10, f"Too few matches for nak={nak} p={pada} {gender}"
+                assert pm["gender"] == gender
+                assert pm["gender_ta"] == ("ஆண்" if gender == "male" else "பெண்")
+                assert pm["text"]
+
+    # 2. Gender empty hides matchmaking
+    assert calc_porunthum_natchathiram(0, 1, "") is None
+
+    # 3. Verify Avittam (22) Pada 2 (Makaram) Male vs Female directional matching
+    av_m = calc_porunthum_natchathiram(22, 2, "male")
+    assert "புனர்பூசம் பாதம் 4" in av_m["stars"]
+    assert "உத்திரம் பாதம் 2 3 4" in av_m["stars"]
+    assert "திருவோணம்" in av_m["stars"]
+    assert "பரணி" not in av_m["stars"]          # Enemy Yoni (Elephant vs Lion)
+    assert "ரேவதி" not in av_m["stars"]         # Enemy Yoni (Elephant vs Lion)
+    assert "மிருகசீரிஷம்" not in av_m["stars"]   # Same Siro Rajju
+    assert "சித்திரை" not in av_m["stars"]       # Same Siro Rajju
+    assert "மகம்" not in av_m["stars"]           # 6-8 Shashtashtaka (Simmam-Makaram)
+    assert av_m["count"] == 19
+
+    av_f = calc_porunthum_natchathiram(22, 2, "female")
+    # Same-Rasi directional rule: for Female in Makaram Avittam, Groom in earlier Makaram stars is excluded
+    assert "திருவோணம்" not in av_f["stars"]
+    assert "உத்திராடம் பாதம் 1" in av_f["stars"]
+
+    # 4. Full heavy-bottom-details (all 8 rows) + Matchmaking + Footer MUST fit strictly on 1 A4 page!
+    data = compute_jadhagam(
+        birth_date_str="1995-08-20",
+        birth_time_str="07:45:00",
+        lat=11.0168,
+        lon=76.9558,
+        place_name="Coimbatore, T.N., India",
+        tz_name="Asia/Kolkata",
+        ayanamsa_key="lahiri",
+        include_mandi=True,
+        name="தமிழ்ச்செல்வன்",
+        gender="male",
+        father_name="இளங்கோவன்",
+        mother_name="மலர்விழி",
+        footer_note="சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்",
+        additional_details={
+            "address": "ஆர்.எஸ். புரம், கோயம்புத்தூர்",
+            "occupation": "பொறியாளர், சென்னை",
+            "other_details": "பி.இ., (கணினி அறிவியல்)",
+            "community": "மாதிரி இனம் / குலம்",
+            "kuladeivam": "மாதிரி குலதெய்வம், ஊர்",
+            "siblings": "ஒரு சகோதரி (திருமணமானவர்)",
+            "property_details": "சொந்த வீடு",
+            "contact": "00000 00000",
+        },
+    )
+    assert data["matchmaking"] is not None
+    assert len(data["meta"]["additional_details"]) == 8
+    pdf_bytes = generate_pdf_bytes(data)
+    assert pdf_bytes.startswith(b"%PDF-") and len(pdf_bytes) > 50000
+    assert _count_pdf_pages(pdf_bytes) == 1, "Full matchmaking + 8 bottom detail rows overflowed to >1 A4 page!"
+    print(f"[PASS] Matchmaking (216 combos) + 8 bottom details 1-page A4 PDF ({len(pdf_bytes)} bytes)")
+
+
 if __name__ == "__main__":
     test_lahiri_chennai_synthetic()
     test_sabhari_madurai_synthetic()
@@ -318,4 +386,5 @@ if __name__ == "__main__":
     test_international_dst_and_southern_hemisphere()
     test_corner_cases()
     test_security_and_rate_limits()
+    test_matchmaking_and_bottom_details_pdf()
     print("\nALL TESTS PASSED SUCCESSFULLY!")

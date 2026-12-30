@@ -91,8 +91,17 @@ class JadhagamRequest(BaseModel):
     include_mandi: bool = Field(default=True)
     ref_date: Optional[str] = Field(default=None, max_length=16, description="YYYY-MM-DD for current Dasa Bukthi")
     name: str = Field(default="", max_length=120)
+    gender: str = Field(default="", max_length=16)
     father_name: str = Field(default="", max_length=120)
     mother_name: str = Field(default="", max_length=120)
+    address: str = Field(default="", max_length=200)
+    occupation: str = Field(default="", max_length=200)
+    other_details: str = Field(default="", max_length=200)
+    community: str = Field(default="", max_length=200)
+    kuladeivam: str = Field(default="", max_length=200)
+    siblings: str = Field(default="", max_length=200)
+    property_details: str = Field(default="", max_length=200)
+    contact: str = Field(default="", max_length=200)
     sub_header: str = Field(default="", max_length=200)
     family_note: str = Field(default="", max_length=500)
     footer_note: str = Field(default="", max_length=250)
@@ -164,11 +173,22 @@ def _run_calc(req: JadhagamRequest):
         include_mandi=req.include_mandi,
         ref_date_str=req.ref_date,
         name=req.name,
+        gender=req.gender,
         father_name=req.father_name,
         mother_name=req.mother_name,
         sub_header=req.sub_header,
         family_note=req.family_note,
         footer_note=req.footer_note,
+        additional_details={
+            "address": req.address,
+            "occupation": req.occupation,
+            "other_details": req.other_details,
+            "community": req.community,
+            "kuladeivam": req.kuladeivam,
+            "siblings": req.siblings,
+            "property_details": req.property_details,
+            "contact": req.contact,
+        },
     )
 
 

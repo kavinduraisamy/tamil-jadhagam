@@ -1,6 +1,6 @@
-# தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)
+# சுபஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)
 
-An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jadhagam web application using **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in **NASA JPL DE441** ephemeris (`1201–2399 CE`), producing an authentic single-page A4 printable horoscope matching traditional South Indian Tamil Jadhagam conventions.
+An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jadhagam web application using **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in **NASA JPL DE441** ephemeris (`1201–2399 CE`), producing an authentic double-bordered single-page A4 printable horoscope matching traditional South Indian Tamil Jadhagam conventions.
 
 ## Features & Astronomical Accuracy
 - **Ephemeris**: **Swiss Ephemeris 3 (`pyswisseph3`)** with built-in NASA JPL DE441 planetary ephemeris, thread-safe per-request `Context()`, and exact IERS $\Delta T$ corrections.
@@ -8,13 +8,15 @@ An open-source, high-precision **Thirukanitha Panchangam** single-page Tamil Jad
 - **Ayanamsas**: **Lahiri / Chitrapaksha (`லகரி`)** (default), **Sabhari / C.G. Rajan (`சபரி`)**, **Krishnamurti (KP)**, **B.V. Raman**, and **True Citra**.
 - **Planetary Positions (`திருக்கணித கிரக ஸ்புடம்`)**: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu (Mean or True Node), Ketu, Lagna, and **Mandi (`மாந்தி / மா`)** (Phaladeepika Dinamana/Ratrimana rule, toggleable), including retrograde `(வ)` markers, Nakshatra, and Pada.
 - **Panchangam**: Tamil Solar Date (exact Newton–Raphson Sankranti sunset rule + 60-year Prabhava cycle), Tithi with Paksha, Nitya Yogam, Karanam, Ayanam, Sunrise/Sunset (`பிம்ப மத்தி` or upper limb), Local Sidereal Time (`நட்சத்திர ஹோரை`), and Udayadhi Nazhigai with pre-sunrise Vedic day handling.
-- **Charts & Computations**:
-  - Side-by-side South Indian **ராசி (Rasi)** & **நவாம்சம் (Navamsam)** 4×4 charts with traditional Lagna corner markings and optional `மா` (Mandi).
+- **Charts, Matchmaking & Computations**:
+  - Side-by-side equal-sized South Indian **ராசி (Rasi)** & **நவாம்சம் (Navamsam)** 4×4 charts with traditional Lagna corner markings and optional `மா` (Mandi).
   - **பாவக மாற்றம்** (Sripati Bhava Chalit shifts).
   - **ஜனன கால தசை இருப்பு** & **நடப்பு தசா புக்தி முடிவு தேதி** (Vimsottari Dasa + full 120-year 9×9 Bukthi modal).
   - **நியூமராலஜிப்படி பெயரின் கூட்டு எண்** & **நட்சத்திரப்படி பெயரின் முதல் எழுத்து**.
+  - **பொருந்தும் நட்சத்திரம்** (South Indian Tamil Thirumana Porutham matchmaking list with gender & Pada-level Rasi precision: Rajju, Vedhai, Yoni, 6–8 Rasi, and Same-Rasi directionality).
+  - **Structured Optional Bottom Details** (Address/Village, Occupation, Other Details, Community/Kulam, Kuladeivam, Siblings, Property Details, Contact).
 - **Places & Timezones**: Built-in offline gazetteer of Tamil Nadu, India, and international cities, optional OpenStreetMap Nominatim lookup, automatic IANA timezone & historical DST detection via `timezonefinder`, and manual Lat/Lon entry.
-- **Single-Page A4 Export**: Both direct browser print (`@media print`) and server-side headless Chromium A4 PDF download (`POST /api/pdf`).
+- **Single-Page A4 Export & Mobile Sharing**: Double-bordered A4 single-page print (`@media print`), server-side headless Chromium PDF download (`POST /api/pdf`), and 1-tap WhatsApp sharing.
 
 ## Running Locally
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>தமிழ் ஒரு பக்க ஜாதகம் — Thirukanitha Single-Page Jadhagam</title>
-  <meta name="description" content="High-accuracy Thirukanitha Tamil Single-Page Jadhagam generator using Swiss Ephemeris with Rasi, Navamsam, Graha Spudam, Bhava Chalit, and Vimsottari Dasa." />
+  <title>சுபஜாதகம் — தமிழ் ஒரு பக்க ஜாதகம் (Single-Page Tamil Jadhagam)</title>
+  <meta name="description" content="சுபஜாதகம் — High-accuracy Thirukanitha Tamil Single-Page Jadhagam generator using Swiss Ephemeris 3 (NASA JPL DE441) with Rasi, Navamsam, Graha Spudam, Bhava Chalit, Vimsottari Dasa, and Thirumana Porutham." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238b261d'/%3E%3Ctext x='32' y='43' font-size='28' font-weight='bold' text-anchor='middle' fill='%23fff'%3E%E0%AE%93%E0%AE%AE%E0%AF%8D%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -13,8 +13,8 @@
     <div class="brand">
       <div class="brand-emblem" aria-hidden="true">ஓம்</div>
       <div>
-        <h1>தமிழ் ஒரு பக்க ஜாதகம்</h1>
-        <p>Thirukanitha Panchangam · Swiss Ephemeris 3 (NASA JPL DE441)</p>
+        <h1>சுபஜாதகம்</h1>
+        <p>தமிழ் ஒரு பக்க ஜாதகம் · திருக்கணிதம் · Swiss Ephemeris 3 (DE441)</p>
       </div>
     </div>
     <div class="topbar-actions">
@@ -40,17 +40,44 @@
 
       <form id="jadhagam-form" autocomplete="off">
         <div class="form-section">
-          <div class="section-label">Birth Date, Time & Place</div>
+          <div class="section-label">Birth Date, Time &amp; Place</div>
 
-          <div class="field-row">
-            <div class="field">
-              <label for="birth-date">Birth Date <span class="ta-sub">தேதி</span></label>
-              <input type="date" id="birth-date" required value="2000-01-15" />
+          <div class="field">
+            <label for="birth-day">Birth Date <span class="ta-sub">பிறந்த தேதி</span></label>
+            <div class="date-parts-row">
+              <select id="birth-day" aria-label="Birth Day"></select>
+              <select id="birth-month" aria-label="Birth Month">
+                <option value="01" selected>01 - Jan</option>
+                <option value="02">02 - Feb</option>
+                <option value="03">03 - Mar</option>
+                <option value="04">04 - Apr</option>
+                <option value="05">05 - May</option>
+                <option value="06">06 - Jun</option>
+                <option value="07">07 - Jul</option>
+                <option value="08">08 - Aug</option>
+                <option value="09">09 - Sep</option>
+                <option value="10">10 - Oct</option>
+                <option value="11">11 - Nov</option>
+                <option value="12">12 - Dec</option>
+              </select>
+              <input
+                type="number"
+                id="birth-year"
+                aria-label="Birth Year"
+                min="1201"
+                max="2399"
+                inputmode="numeric"
+                placeholder="YYYY"
+                value="2000"
+                required
+              />
             </div>
-            <div class="field">
-              <label for="birth-time">Birth Time <span class="ta-sub">நேரம்</span></label>
-              <input type="time" id="birth-time" step="1" required value="09:30:00" />
-            </div>
+            <input type="hidden" id="birth-date" value="2000-01-15" />
+          </div>
+
+          <div class="field">
+            <label for="birth-time">Birth Time <span class="ta-sub">பிறந்த நேரம்</span></label>
+            <input type="time" id="birth-time" step="1" required value="09:30:00" />
           </div>
 
           <div class="field">
@@ -92,8 +119,27 @@
           <div class="section-label">Personal Details (Optional)</div>
           <div class="field">
             <label for="name-input">Name <span class="ta-sub">பெயர்</span></label>
-            <input type="text" id="name-input" placeholder="பெயர் (உதா: அருண் குமார்)" value="" />
+            <input type="text" id="name-input" placeholder="பெயர் (உதா: தமிழ்ச்செல்வன்)" value="" />
           </div>
+
+          <div class="field">
+            <label>Gender <span class="ta-sub">பாலினம் (திருமணப் பொருத்தம்)</span></label>
+            <div class="gender-group" role="radiogroup" aria-label="Gender">
+              <label class="gender-opt">
+                <input type="radio" name="gender" value="male" checked />
+                <span>ஆண் (Male)</span>
+              </label>
+              <label class="gender-opt">
+                <input type="radio" name="gender" value="female" />
+                <span>பெண் (Female)</span>
+              </label>
+              <label class="gender-opt">
+                <input type="radio" name="gender" value="" />
+                <span>Hide</span>
+              </label>
+            </div>
+          </div>
+
           <div class="field-row">
             <div class="field">
               <label for="father-input">Father <span class="ta-sub">தந்தை பெயர்</span></label>
@@ -107,25 +153,81 @@
         </div>
 
         <details class="advanced-box">
-          <summary>Additional Notes & Calculation Settings</summary>
+          <summary>கூடுதல் விவரங்கள் · Additional Details (Optional)</summary>
           <div class="adv-body">
             <div class="field">
-              <label for="sub-header-input">Header Address / Village <span class="ta-sub">(விருப்பம்)</span></label>
-              <input type="text" id="sub-header-input" placeholder="ஊர் / முகவரி (விருப்பம்)" />
+              <label for="detail-address">Address / Village <span class="ta-sub">முகவரி / ஊர்</span></label>
+              <input type="text" id="detail-address" placeholder="ஊர், மாவட்டம் (உதா: கோயம்புத்தூர்)" />
             </div>
             <div class="field">
-              <label for="family-note-input">Kulam / Temple / Family Note <span class="ta-sub">(மையக் குறிப்பு)</span></label>
-              <textarea id="family-note-input" placeholder="குலம், கோவில், குடும்ப விவரம்..."></textarea>
+              <label for="detail-occupation">Job / Profession <span class="ta-sub">வேலை / தொழில்</span></label>
+              <input type="text" id="detail-occupation" placeholder="வேலை / தொழில் விவரம்" />
             </div>
             <div class="field">
-              <label for="footer-note-input">Footer / Astrologer Name <span class="ta-sub">(அடிக்குறிப்பு)</span></label>
-              <input type="text" id="footer-note-input" placeholder="e.g., திருக்கணித ஜாதக நிலையம்" />
+              <label for="detail-other">Other Details <span class="ta-sub">இதர விபரம்</span></label>
+              <input type="text" id="detail-other" placeholder="கல்வி / வருமானம் / இதர விபரம்" />
             </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="ref-date-input">Dasa As-Of Date</label>
-                <input type="date" id="ref-date-input" />
+            <div class="field">
+              <label for="detail-community">Community / Kulam <span class="ta-sub">இனம் / குலம்</span></label>
+              <input type="text" id="detail-community" placeholder="இனம் / குலம்" />
+            </div>
+            <div class="field">
+              <label for="detail-kuladeivam">Kuladeivam <span class="ta-sub">குலதெய்வம்</span></label>
+              <input type="text" id="detail-kuladeivam" placeholder="குலதெய்வம், ஊர்" />
+            </div>
+            <div class="field">
+              <label for="detail-siblings">Siblings <span class="ta-sub">உடன்பிறந்தோர்</span></label>
+              <input type="text" id="detail-siblings" placeholder="உடன்பிறந்தோர் விபரம்" />
+            </div>
+            <div class="field">
+              <label for="detail-property">Property Details <span class="ta-sub">சொத்து விபரம்</span></label>
+              <input type="text" id="detail-property" placeholder="சொத்து விபரம்" />
+            </div>
+            <div class="field">
+              <label for="detail-contact">Contact / WhatsApp <span class="ta-sub">தொடர்புக்கு</span></label>
+              <input type="text" id="detail-contact" placeholder="தொலைபேசி / WhatsApp எண்" />
+            </div>
+          </div>
+        </details>
+
+        <details class="advanced-box">
+          <summary>கணக்கீட்டு அமைப்புகள் · Calculation Settings</summary>
+          <div class="adv-body">
+            <div class="field">
+              <div class="field-label-inline">
+                <label for="ref-day">Dasa As-Of Date <span class="ta-sub">கணக்கீட்டு தேதி</span></label>
+                <button type="button" id="btn-ref-today" class="coords-edit-toggle">Today</button>
               </div>
+              <div class="date-parts-row">
+                <select id="ref-day" aria-label="Reference Day"></select>
+                <select id="ref-month" aria-label="Reference Month">
+                  <option value="01">01 - Jan</option>
+                  <option value="02">02 - Feb</option>
+                  <option value="03">03 - Mar</option>
+                  <option value="04">04 - Apr</option>
+                  <option value="05">05 - May</option>
+                  <option value="06">06 - Jun</option>
+                  <option value="07">07 - Jul</option>
+                  <option value="08">08 - Aug</option>
+                  <option value="09">09 - Sep</option>
+                  <option value="10">10 - Oct</option>
+                  <option value="11">11 - Nov</option>
+                  <option value="12">12 - Dec</option>
+                </select>
+                <input
+                  type="number"
+                  id="ref-year"
+                  aria-label="Reference Year"
+                  min="1201"
+                  max="2399"
+                  inputmode="numeric"
+                  placeholder="YYYY"
+                />
+              </div>
+              <input type="hidden" id="ref-date-input" value="" />
+            </div>
+
+            <div class="field-row">
               <div class="field">
                 <label for="ayanamsa-select">Ayanamsa</label>
                 <select id="ayanamsa-select">
@@ -136,8 +238,6 @@
                   <option value="true_citra">True Citra</option>
                 </select>
               </div>
-            </div>
-            <div class="field-row">
               <div class="field">
                 <label for="node-select">Rahu / Ketu</label>
                 <select id="node-select">
@@ -145,15 +245,22 @@
                   <option value="true">True Node (ஸ்பஷ்டம்)</option>
                 </select>
               </div>
-              <div class="field">
-                <label for="sunrise-select">Sunrise Definition</label>
-                <select id="sunrise-select">
-                  <option value="center" selected>Disc Center (பிம்ப மத்தி)</option>
-                  <option value="center_refrac">Center + Refraction</option>
-                  <option value="upper">Upper Limb (Civil)</option>
-                </select>
-              </div>
             </div>
+
+            <div class="field">
+              <label for="sunrise-select">Sunrise Definition</label>
+              <select id="sunrise-select">
+                <option value="center" selected>Disc Center (பிம்ப மத்தி)</option>
+                <option value="center_refrac">Center + Refraction</option>
+                <option value="upper">Upper Limb (Civil)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="footer-note-input">Footer / Astrologer Name <span class="ta-sub">(அடிக்குறிப்பு)</span></label>
+              <input type="text" id="footer-note-input" placeholder="உதா: சுபஜாதகம் · திருக்கணித கம்ப்யூட்டர் ஜாதகம்" />
+            </div>
+
             <div class="field" style="margin-top:6px;">
               <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
                 <input type="checkbox" id="include-mandi" checked style="width:auto; accent-color:var(--accent);" />
@@ -204,104 +311,111 @@
 
       <div id="sheet-scale-outer" class="sheet-scale-outer">
         <article id="jadhagam-sheet" class="a4-sheet">
-        <div class="sheet-inner">
-          <div class="sheet-top-date" id="out-gen-date"></div>
+          <div class="sheet-outer-border">
+            <div class="sheet-inner">
+              <div class="sheet-top-date" id="out-gen-date"></div>
 
-          <div class="sloka-block">
-            <div class="sloka-om">ஓம் நமச்சிவாய</div>
-            <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
-            <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
-            <div class="sheet-sub-header" id="out-sub-header" style="display:none;"></div>
+              <div class="sloka-block">
+                <div class="sloka-om">ஓம் நமச்சிவாய</div>
+                <div class="sloka-line">ஜெனனீ ஜென்ம சௌக்கியானாம் வர்தனீ குல சம்பதாம்</div>
+                <div class="sloka-line">பதவீ பூர்வ புண்யானாம் லிக்யதே ஜென்ம பத்ரிகா</div>
+              </div>
+
+              <table class="info-grid">
+                <tr>
+                  <td class="info-label">பெயர்</td><td class="info-colon">:</td><td class="info-val"><strong id="out-name">-</strong></td>
+                  <td class="info-label-r">பிறந்த ஊர்</td><td class="info-colon">:</td><td class="info-val-r" id="out-place">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">தந்தை பெயர்</td><td class="info-colon">:</td><td class="info-val" id="out-father">-</td>
+                  <td class="info-label-r">அட்சாம்சம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-lat">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">தாயார் பெயர்</td><td class="info-colon">:</td><td class="info-val" id="out-mother">-</td>
+                  <td class="info-label-r">தீர்க்காம்சம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-lon">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">பிறந்த தேதி</td><td class="info-colon">:</td><td class="info-val" id="out-bdate">-</td>
+                  <td class="info-label-r">ஜன்ம நட்சத்திரம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-nak">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">தமிழ் தேதி</td><td class="info-colon">:</td><td class="info-val" id="out-tdate">-</td>
+                  <td class="info-label-r">ஜன்ம ராசி</td><td class="info-colon">:</td><td class="info-val-r" id="out-rasi">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">பிறந்த நேரம்</td><td class="info-colon">:</td><td class="info-val" id="out-btime">-</td>
+                  <td class="info-label-r">ஜன்ம லக்னம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-lagna">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">நட்சத்திர ஹோரை</td><td class="info-colon">:</td><td class="info-val" id="out-lst">-</td>
+                  <td class="info-label-r">திதி</td><td class="info-colon">:</td><td class="info-val-r" id="out-tithi">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">அயனாம்சம்</td><td class="info-colon">:</td><td class="info-val" id="out-ayanamsa">-</td>
+                  <td class="info-label-r">யோகம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-yogam">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">சூரிய உதயம்</td><td class="info-colon">:</td><td class="info-val" id="out-sunrise">-</td>
+                  <td class="info-label-r">கரணம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-karanam">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">சூரிய அஸ்தமனம்</td><td class="info-colon">:</td><td class="info-val" id="out-sunset">-</td>
+                  <td class="info-label-r">அயனம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-ayanam">-</td>
+                </tr>
+                <tr>
+                  <td class="info-label">நேர திருத்தம்</td><td class="info-colon">:</td><td class="info-val" id="out-timecorr">-</td>
+                  <td class="info-label-r">நேர மண்டலம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-tz">-</td>
+                </tr>
+              </table>
+
+              <div class="udayadhi-row">
+                <span class="u-label">உதயாதி நாழிகை</span> : &nbsp;<span id="out-udayadhi">-</span>
+              </div>
+
+              <div class="spudam-title">திருக்கணித கிரக ஸ்புடம் (நிராயனம்)</div>
+              <table class="graha-table">
+                <thead>
+                  <tr>
+                    <th class="g-name">கிரகம்</th>
+                    <th class="g-deg">பாகை</th>
+                    <th class="g-nak">நட்சத்திரம்</th>
+                    <th class="g-pada center">பாதம்</th>
+                    <th class="g-gap" style="border:none"></th>
+                    <th class="g-name">கிரகம்</th>
+                    <th class="g-deg">பாகை</th>
+                    <th class="g-nak">நட்சத்திரம்</th>
+                    <th class="g-pada center">பாதம்</th>
+                  </tr>
+                </thead>
+                <tbody id="out-graha-tbody"></tbody>
+              </table>
+
+              <div class="charts-wrap">
+                <div class="chart-box" id="rasi-chart-container"></div>
+                <div class="chart-box" id="navamsa-chart-container"></div>
+              </div>
+
+              <div class="bottom-summary">
+                <div class="b-row"><span class="b-label">பாவக மாற்றம் :</span> <span id="out-bhava">-</span></div>
+                <div class="b-row"><span class="b-label">ஜனன கால தசை இருப்பு :</span> <span id="out-dasa-bal">-</span></div>
+                <div class="b-row"><span class="b-label">நடப்பு தசா புக்தி முடிவு தேதி :</span> <span id="out-dasa-curr">-</span></div>
+                <div class="b-row"><span class="b-label">நியூமராலஜிப்படி பெயரின் கூட்டு எண் :</span> <span id="out-numerology">-</span></div>
+                <div class="b-row"><span class="b-label">நட்சத்திரப்படி பெயரின் முதல் எழுத்து :</span> <span id="out-letters">-</span></div>
+              </div>
+
+              <div id="out-porutham-box" class="porutham-box" style="display:none;">
+                <span class="b-label">பொருந்தும் நட்சத்திரம் :</span> <span id="out-porutham"></span>
+              </div>
+
+              <table id="out-additional-grid" class="additional-grid" style="display:none;">
+                <tbody id="out-additional-tbody"></tbody>
+              </table>
+
+              <div class="sheet-subham">சுபம்</div>
+              <div id="out-footer-note" class="sheet-footer" style="display:none;"></div>
+            </div>
           </div>
-
-          <table class="info-grid">
-            <tr>
-              <td class="info-label">பெயர்</td><td class="info-colon">:</td><td class="info-val"><strong id="out-name">-</strong></td>
-              <td class="info-label-r">பிறந்த ஊர்</td><td class="info-colon">:</td><td class="info-val-r" id="out-place">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">தந்தை பெயர்</td><td class="info-colon">:</td><td class="info-val" id="out-father">-</td>
-              <td class="info-label-r">அட்சாம்சம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-lat">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">தாயார் பெயர்</td><td class="info-colon">:</td><td class="info-val" id="out-mother">-</td>
-              <td class="info-label-r">தீர்க்காம்சம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-lon">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">பிறந்த தேதி</td><td class="info-colon">:</td><td class="info-val" id="out-bdate">-</td>
-              <td class="info-label-r">ஜன்ம நட்சத்திரம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-nak">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">தமிழ் தேதி</td><td class="info-colon">:</td><td class="info-val" id="out-tdate">-</td>
-              <td class="info-label-r">ஜன்ம ராசி</td><td class="info-colon">:</td><td class="info-val-r" id="out-rasi">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">பிறந்த நேரம்</td><td class="info-colon">:</td><td class="info-val" id="out-btime">-</td>
-              <td class="info-label-r">ஜன்ம லக்னம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-lagna">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">நட்சத்திர ஹோரை</td><td class="info-colon">:</td><td class="info-val" id="out-lst">-</td>
-              <td class="info-label-r">திதி</td><td class="info-colon">:</td><td class="info-val-r" id="out-tithi">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">அயனாம்சம்</td><td class="info-colon">:</td><td class="info-val" id="out-ayanamsa">-</td>
-              <td class="info-label-r">யோகம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-yogam">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">சூரிய உதயம்</td><td class="info-colon">:</td><td class="info-val" id="out-sunrise">-</td>
-              <td class="info-label-r">கரணம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-karanam">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">சூரிய அஸ்தமனம்</td><td class="info-colon">:</td><td class="info-val" id="out-sunset">-</td>
-              <td class="info-label-r">அயனம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-ayanam">-</td>
-            </tr>
-            <tr>
-              <td class="info-label">நேர திருத்தம்</td><td class="info-colon">:</td><td class="info-val" id="out-timecorr">-</td>
-              <td class="info-label-r">நேர மண்டலம்</td><td class="info-colon">:</td><td class="info-val-r" id="out-tz">-</td>
-            </tr>
-          </table>
-
-          <div class="udayadhi-row">
-            <span class="u-label">உதயாதி நாழிகை</span> : &nbsp;<span id="out-udayadhi">-</span>
-          </div>
-
-          <div class="spudam-title">திருக்கணித கிரக ஸ்புடம் (நிராயனம்)</div>
-          <table class="graha-table">
-            <thead>
-              <tr>
-                <th class="g-name">கிரகம்</th>
-                <th class="g-deg">பாகை</th>
-                <th class="g-nak">நட்சத்திரம்</th>
-                <th class="g-pada center">பாதம்</th>
-                <th class="g-gap" style="border:none"></th>
-                <th class="g-name">கிரகம்</th>
-                <th class="g-deg">பாகை</th>
-                <th class="g-nak">நட்சத்திரம்</th>
-                <th class="g-pada center">பாதம்</th>
-              </tr>
-            </thead>
-            <tbody id="out-graha-tbody"></tbody>
-          </table>
-
-          <div id="out-family-note" class="sheet-family-note" style="display:none;"></div>
-
-          <div class="charts-wrap">
-            <div class="chart-box" id="rasi-chart-container"></div>
-            <div class="chart-box" id="navamsa-chart-container"></div>
-          </div>
-
-          <div class="bottom-summary">
-            <div class="b-row"><span class="b-label">பாவக மாற்றம் :</span> <span id="out-bhava">-</span></div>
-            <div class="b-row"><span class="b-label">ஜனன கால தசை இருப்பு :</span> <span id="out-dasa-bal">-</span></div>
-            <div class="b-row"><span class="b-label">நடப்பு தசா புக்தி முடிவு தேதி :</span> <span id="out-dasa-curr">-</span></div>
-            <div class="b-row"><span class="b-label">நியூமராலஜிப்படி பெயரின் கூட்டு எண் :</span> <span id="out-numerology">-</span></div>
-            <div class="b-row"><span class="b-label">நட்சத்திரப்படி பெயரின் முதல் எழுத்து :</span> <span id="out-letters">-</span></div>
-          </div>
-
-          <div class="sheet-subham">சுபம்</div>
-          <div id="out-footer-note" class="sheet-footer" style="display:none;"></div>
-        </div>
-      </article>
+        </article>
       </div>
     </section>
   </main>
