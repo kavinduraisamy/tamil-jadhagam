@@ -540,9 +540,13 @@
 
     const sheetWidth = jadhagamSheetEl.offsetWidth || 794;
     const sheetHeight = jadhagamSheetEl.offsetHeight || 1123;
-    const availableWidth = Math.min(
-      previewColumn.clientWidth || window.innerWidth,
-      document.documentElement.clientWidth - 20
+    const viewportPad = window.innerWidth <= 560 ? 20 : 32;
+    const availableWidth = Math.max(
+      260,
+      Math.min(
+        previewColumn.clientWidth || window.innerWidth - viewportPad,
+        document.documentElement.clientWidth - viewportPad
+      )
     );
 
     if (isSheetZoomed || availableWidth >= sheetWidth) {
@@ -553,11 +557,13 @@
       sheetScaleOuter.classList.toggle('zoomed', isSheetZoomed && availableWidth < sheetWidth);
     } else {
       const scale = Math.max(0.32, availableWidth / sheetWidth);
+      sheetScaleOuter.classList.remove('zoomed');
+      sheetScaleOuter.scrollLeft = 0;
+      sheetScaleOuter.scrollTop = 0;
       jadhagamSheetEl.style.transform = `scale(${scale})`;
       jadhagamSheetEl.style.transformOrigin = 'top left';
       sheetScaleOuter.style.width = `${Math.floor(sheetWidth * scale)}px`;
       sheetScaleOuter.style.height = `${Math.ceil(sheetHeight * scale)}px`;
-      sheetScaleOuter.classList.remove('zoomed');
     }
   }
 
@@ -565,7 +571,17 @@
     btnZoomToggle.addEventListener('click', () => {
       isSheetZoomed = !isSheetZoomed;
       btnZoomToggle.textContent = isSheetZoomed ? 'Fit to Screen' : 'Zoom 100%';
+      if (sheetScaleOuter) {
+        sheetScaleOuter.scrollLeft = 0;
+        sheetScaleOuter.scrollTop = 0;
+      }
       updateSheetScale();
+      requestAnimationFrame(() => {
+        if (sheetScaleOuter && !isSheetZoomed) {
+          sheetScaleOuter.scrollLeft = 0;
+        }
+        updateSheetScale();
+      });
     });
   }
 
